@@ -22,7 +22,7 @@ class Engine:
         self.clock = Clock(max_ticks=5, tick_rate=60, ts=time.time_ns())
         self.scene_manager = SceneManager(config=config)
         self.backend = Backend.init("pygame", config)
-        self.backend.set_display((1920, 1080), False)
+        self.backend.set_display((500, 500), False)
         self.renderer = Renderer(self.backend)
 
     def tick(self, events: List[Event]) -> None:
@@ -32,17 +32,18 @@ class Engine:
         self.renderer.render(self.scene_manager.draw())
 
     def run(self) -> None:
+        pending: list[Event] = []
         while self.running:
-            events_upstream: List[Event] = []
             events = self.backend.poll_events()
             for event in events:
                 if event.event_id == EventId.QUIT:
                     self.running = False
                     return
                 else:
-                    events_upstream.append(event)
+                    pending.append(event)
             ticks_count = self.clock.get_ticks()
             if ticks_count > 0:
                 for _ in range(ticks_count):
-                    self.tick(events_upstream)
+                    self.tick(pending)
+                pending = []
                 self.draw()
