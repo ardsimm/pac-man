@@ -45,5 +45,7 @@ class Engine:
             if ticks_count > 0:
                 for _ in range(ticks_count):
                     self.tick(pending)
-                pending = []
                 self.draw()
+                pending = []
+            else:
+                time.sleep(self.clock.time_to_next_tick / 1_000_000_000)
