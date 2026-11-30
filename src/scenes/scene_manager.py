@@ -9,9 +9,10 @@ from src.event.system_event import KeyDownEvent
 from src.event.user_event import UserEvent
 from src.scenes import Scene
 from src.scenes.internals.game_scene import GameScene
+from src.scenes.internals.pause_scene import PauseScene
 from src.scenes.internals.ui_scene import UIScene
 from src.scenes.scene_type import SceneType
-from src.ui.base import Item
+from src.ui.base import Item, Dim
 
 
 class SceneManager:
@@ -27,12 +28,20 @@ class SceneManager:
         self.__scenes = {
             SceneType.GAME_SCENE: GameScene(config),
             SceneType.MAIN_MENU_SCENE: UIScene(config),
-            SceneType.PAUSE_SCENE: UIScene(config),
+            SceneType.PAUSE_SCENE: PauseScene(config),
             SceneType.GAME_OVER_SCENE: UIScene(config),
             SceneType.GAME_WON_SCENE: UIScene(config),
         }
+
+        # Overlapping test,
+        # remove z_index in the future to just use is_fullscreen
         self.__scenes[SceneType.GAME_SCENE].z_index = 0
-        self.__scene_stack = [self.__scenes[SceneType.GAME_SCENE]]
+        self.__scenes[SceneType.PAUSE_SCENE].is_fullscreen = False
+        self.__scenes[SceneType.PAUSE_SCENE].z_index = 1
+        self.__scene_stack = [
+            self.__scenes[SceneType.GAME_SCENE],
+            self.__scenes[SceneType.PAUSE_SCENE]
+        ]
 
     def __pop_scene_stack(self) -> Scene:
         poped = self.__scene_stack[0]
@@ -80,9 +89,10 @@ class SceneManager:
     def draw(self) -> List[Item]:
         items: List[Item] = []
         for scene in self.__scene_stack:
+            if not scene.is_fullscreen:
+                items.append(Dim())
             for drawable in scene.draw():
                 items.extend(drawable.items())
-            # TODO: append occlusion plane
         return items
 
     @classmethod
