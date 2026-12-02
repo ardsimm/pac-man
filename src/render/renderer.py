@@ -64,6 +64,7 @@ class Renderer:
         x: float,
         y: float,
         sprite: npt.NDArray[np.uint8],
+        masked: bool = True
     ) -> None:
         h, w = sprite.shape[:2]
 
@@ -74,7 +75,10 @@ class Renderer:
         if fx0 > fx1 or fy0 > fy1:
             return
         part = sprite[fy0 - y: fy1 - y, fx0 - x: fx1 - x]
-        np.copyto(buff[fy0:fy1, fx0:fx1], part, where=part[..., 3:] > 0)
+        if masked:
+            np.copyto(buff[fy0:fy1, fx0:fx1], part, where=part[..., 3:] > 0)
+        else:
+            np.copyto(buff[fy0:fy1, fx0:fx1], part)
 
     def render(self, items: List[Item]) -> None:
         self.frame.fill(0)
@@ -100,6 +104,9 @@ class Renderer:
                         item.tile_map, self.vp.tile, item.key
                     )
                     self._draw(
-                        self.frame, *self.vp.to_px(item.x, item.y), bake_map
+                        self.frame,
+                        *self.vp.to_px(item.x, item.y),
+                        bake_map,
+                        masked=False
                     )
         self._backend.present(self.frame)

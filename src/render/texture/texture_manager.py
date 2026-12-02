@@ -37,6 +37,8 @@ class TextureManager:
         walls = np.stack(
             [self.get_asset(texs_key, th, tw, v) for v in range(16)] + [EMPTY]
         )
+        walls[walls[..., 3] == 0] = 0
+        walls[..., 3] = 255
         # (17, ASSET_SIZE, ASSET_SIZE, 4)
         tw, th = tile_size
 
@@ -61,6 +63,7 @@ class TextureManager:
         tile_map: npt.NDArray[np.uint8],
         tile_size: tuple[int, int],
         key: str,
+
     ) -> npt.NDArray[np.uint8]:
         tile_map = tile_map.astype(np.uint8, copy=False)
         return self._cached_bake(
