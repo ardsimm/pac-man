@@ -33,14 +33,10 @@ class SceneManager:
             SceneType.GAME_WON_SCENE: UIScene(config),
         }
 
-        # Overlapping test,
         # remove z_index in the future to just use is_fullscreen
         self.__scenes[SceneType.GAME_SCENE].z_index = 0
-        self.__scenes[SceneType.PAUSE_SCENE].is_fullscreen = False
-        self.__scenes[SceneType.PAUSE_SCENE].z_index = 1
         self.__scene_stack = [
             self.__scenes[SceneType.GAME_SCENE],
-            self.__scenes[SceneType.PAUSE_SCENE]
         ]
 
     def __pop_scene_stack(self) -> Scene:
