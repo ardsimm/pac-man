@@ -4,7 +4,7 @@ import numpy as np
 import numpy.typing as npt
 
 from src.render.viewport import ScaleMode, Viewport
-from src.ui.base import Item, Text, Sprite, TileMap
+from src.ui.base import Dim, Item, Text, Sprite, TileMap
 from src.ui import Anchor
 from src.backend import Backend
 
@@ -25,6 +25,15 @@ class Renderer:
         self.vp = Viewport.compute(
             self._backend.size, (GRID[0], GRID[1]), ScaleMode.stretch
         )
+
+    def _dim(self) -> None:
+        ox, oy = max(self.vp.offsets[0], 0), max(self.vp.offsets[1], 0)
+        w = self.vp.grid[0] * self.vp.tile[0]
+        h = self.vp.grid[1] * self.vp.tile[1]
+        frame_view = self.frame[oy:oy + h, ox:ox + w]
+
+        # Divide rgb(a) channel by two by shifting the bit by one on the right
+        np.right_shift(frame_view, 1, out=frame_view)
 
     def _rect(
         self, x: float, y: float, w: float, h: float
@@ -71,6 +80,8 @@ class Renderer:
         self.frame.fill(0)
         for item in items:
             match item:
+                case Dim():
+                    self._dim()
                 case Text():
                     size = max(round(item.font_size * self.vp.tile[1]), 1)
                     text = self._font_renderer.create_text(

@@ -16,6 +16,12 @@ class Anchor(Enum):
 
 
 @dataclass(frozen=True)
+class Dim:
+    def items(self) -> list["Item"]:
+        return [self]
+
+
+@dataclass(frozen=True)
 class Rect:
     box: Box
     color: Color
@@ -60,4 +66,4 @@ class TileMap:
         return [self]
 
 
-Item = Text | Sprite | TileMap | Rect
+Item = Text | Sprite | TileMap | Dim | Rect
