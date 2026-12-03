@@ -16,6 +16,7 @@ class Viewport:
     window: Size
     tile: Size
     offsets: Size
+    scale_mode: ScaleMode
 
     @classmethod
     def compute(
@@ -31,6 +32,7 @@ class Viewport:
             windows_size,
             (tw, th),
             ((w - tw * cols) // 2, (h - th * rows) // 2),
+            scale_mode
         )
 
     def to_px(self, x: float, y: float) -> tuple[int, int]:
