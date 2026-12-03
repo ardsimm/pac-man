@@ -4,7 +4,9 @@ import numpy as np
 import numpy.typing as npt
 
 from src.backend import Backend
-from src.render.viewport import ScaleMode, Viewport
+from src.config.config import Config, DisplayConfig
+from src.render.viewport import Viewport
+from src.store import StoreFactory
 from src.ui import Anchor
 from src.ui.base import Dim, Item, Sprite, Text, TileMap
 
@@ -14,8 +16,20 @@ from .texture.texture_manager import TextureManager
 
 
 class Renderer:
+
+    display_config: DisplayConfig
+
     def __init__(self, backend: Backend) -> None:
         GRID = (50, 50)
+
+        config_store = StoreFactory.get_instance(Config)
+        display_view = config_store.get_view("display", DisplayConfig)
+        self.display_config = display_view.get()
+
+        def display_update_callback(display_config: DisplayConfig) -> None:
+            self.display_config = display_config
+
+        display_view.subscribe(display_update_callback)
 
         self._backend = backend
         w, h = self._backend.size
@@ -23,7 +37,8 @@ class Renderer:
         self._texture_manager: TextureManager = TextureManager()
         self._font_renderer: FontRenderer = FontRenderer()
         self.vp = Viewport.compute(
-            self._backend.size, (GRID[0], GRID[1]), ScaleMode.stretch
+            self._backend.size, (GRID[0], GRID[1]),
+            self.display_config.scale_mode
         )
 
     def _dim(self) -> None:

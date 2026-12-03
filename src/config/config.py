@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from pydantic.fields import Field
 
 from src.config.keys import KeyName
+from src.render.viewport import ScaleMode
 
 
 class KeymapConfig(BaseModel):
@@ -27,6 +28,7 @@ class DisplayConfig(BaseModel):
     width: int = Field(default=1000)
     height: int = Field(default=800)
     fullscreen: bool = Field(default=False)
+    scale_mode: ScaleMode = Field(default=ScaleMode.fit)
 
 
 class Level(BaseModel):
