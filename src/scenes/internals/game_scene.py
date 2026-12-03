@@ -142,20 +142,34 @@ class GameScene(Scene):
             elif event.event_id == EventId.MOVE_LEFT:
                 self.pacman_desired_direction = Direction.LEFT
 
-        if self.pacman_desired_direction and can_reach(
-            self.view.maze,
-            (self.view.pacman.x, self.view.pacman.y),
-            self.pacman_desired_direction,
+        if (
+            self.pacman_desired_direction
+            and can_reach(
+                self.view.maze,
+                (self.view.pacman.x, self.view.pacman.y),
+                self.pacman_desired_direction,
+            )
+            and abs(self.view.pacman.x_step) <= 0.1
+            and abs(self.view.pacman.y_step) <= 0.1
         ):
             self.view.pacman.direction = self.pacman_desired_direction
             self.pacman_desired_direction = None
+            self.view.pacman.x_step = 0.0
+            self.view.pacman.y_step = 0.0
 
         speed = self.game_config.pacman_speed
         nx, ny = self.view.pacman.behavior(self.view)
+
         if nx or ny:
             self.view.pacman.animation_index += speed
         self.view.pacman.x_step += nx * (speed / 100)
         self.view.pacman.y_step += ny * (speed / 100)
+
+        if abs(self.view.pacman.x_step) > abs(self.view.pacman.y_step):
+            self.view.pacman.y_step = 0.0
+        elif abs(self.view.pacman.x_step) < abs(self.view.pacman.y_step):
+            self.view.pacman.x_step = 0.0
+
         if abs(self.view.pacman.x_step) >= 1.0:
             self.view.pacman.x += int(self.view.pacman.x_step)
             self.view.pacman.x_step = 0.0
