@@ -101,7 +101,7 @@ class Renderer:
                     self._draw(self.frame, x, y, sprite)
                 case TileMap():
                     bake_map = self._texture_manager.get_tile_map(
-                        item.tile_map, self.vp.tile, item.key
+                        item.tile_map, self.vp.tile, item.tex_palette
                     )
                     self._draw(
                         self.frame,

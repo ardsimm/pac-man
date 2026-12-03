@@ -1,12 +1,15 @@
 from dataclasses import dataclass
 from typing import TypeAlias
 from enum import Enum
+
 import numpy as np
 import numpy.typing as npt
 
 from .box import Box
 
 Color: TypeAlias = tuple[int, int, int, int]
+# Follow tuple order, None = no texture
+TexPalette: TypeAlias = tuple[tuple[str, int] | None, ...]
 
 
 class Anchor(Enum):
@@ -61,6 +64,7 @@ class TileMap:
     x: float
     y: float
     tile_map: npt.NDArray[np.uint8]
+    tex_palette: TexPalette
 
     def items(self) -> list["Item"]:
         return [self]

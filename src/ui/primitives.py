@@ -5,7 +5,11 @@ import numpy.typing as npt
 
 from .box import Box
 from .states import ComponentState
-from .base import Color, Item, Sprite, Text, Anchor, TileMap
+from .base import Color, Item, Sprite, TexPalette, Text, Anchor, TileMap
+from src.maze.maze_provider import CORRIDOR
+
+PACGUM = CORRIDOR + 1
+SUPER_PACGUM = CORRIDOR + 2
 
 
 @dataclass
@@ -63,6 +67,14 @@ class Maze:
     pac_gum_texture: str = "pacgum"
     super_pac_gum_texture: str = "super_pacgum"
 
+    def _palette(self) -> TexPalette:
+        return (
+            *((self.walls_texture, i) for i in range(16)),
+            None,  # CORRIDOR -> 16
+            (self.pac_gum_texture, 0),
+            (self.super_pac_gum_texture, 0)
+        )
+
     def _gums(self, mask: npt.NDArray[np.uint8], texture: str) -> list[Item]:
         return [
             Sprite(
@@ -76,8 +88,11 @@ class Maze:
         ]
 
     def items(self) -> list[Item]:
+        grid = self.walls.copy()
+        grid[self.pac_gums.astype(bool)] = PACGUM
+        grid[self.super_pac_gums.astype(bool)] = SUPER_PACGUM
         return [
-            TileMap(self.walls_texture, self.x, self.y, self.walls),
+            TileMap(self.walls_texture, self.x, self.y, grid, self._palette()),
             *self._gums(self.pac_gums, self.pac_gum_texture),
             *self._gums(self.super_pac_gums, self.super_pac_gum_texture),
         ]
