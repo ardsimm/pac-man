@@ -8,6 +8,8 @@ import numpy.typing as npt
 from PIL import Image
 from pathlib import Path
 
+from src.ui.base import TexPalette
+
 from ..models import DEFAULT, THEMES, Frame, ThemeNotFound
 
 
@@ -25,20 +27,27 @@ class TextureManager:
 
     def _bake_tile_map(
         self,
-        texs_key: str,
         tile_size: tuple[int, int],
         data: bytes,
+        tex_palette: TexPalette,
         shape: tuple[int, ...],
     ) -> npt.NDArray[np.uint8]:
         tile_map = np.frombuffer(data, dtype=np.uint8).reshape(shape)
 
         tw, th = tile_size
         EMPTY = np.zeros((th, tw, 4), np.uint8)
-        walls = np.stack(
-            [self.get_asset(texs_key, th, tw, v) for v in range(16)] + [EMPTY]
+        grid = np.stack(
+            [
+                self.get_asset(tex[0], th, tw, tex[1])
+                if tex else EMPTY
+                for tex in tex_palette
+            ]
+            + [EMPTY]
         )
-        walls[walls[..., 3] == 0] = 0
-        walls[..., 3] = 255
+        # Catch the tex value greater then the palette fallback on empty
+        np.minimum(grid, len(tex_palette))
+        grid[grid[..., 3] == 0] = 0
+        grid[..., 3] = 255
         # (17, ASSET_SIZE, ASSET_SIZE, 4)
         tw, th = tile_size
 
@@ -47,7 +56,7 @@ class TextureManager:
         # the values follow in the order h * ASSET_SIZE and w * ASSET_SIZE
         # Default: (h, w, T, T, 4) -> (h, T, w, T, 4)
         maze_img = (
-            walls[tile_map].transpose(0, 2, 1, 3, 4).reshape(h * th, w * tw, 4)
+            grid[tile_map].transpose(0, 2, 1, 3, 4).reshape(h * th, w * tw, 4)
         )
         return maze_img
 
@@ -62,12 +71,12 @@ class TextureManager:
         self,
         tile_map: npt.NDArray[np.uint8],
         tile_size: tuple[int, int],
-        key: str,
+        tex_palette: TexPalette,
 
     ) -> npt.NDArray[np.uint8]:
         tile_map = tile_map.astype(np.uint8, copy=False)
         return self._cached_bake(
-            key, tile_size, tile_map.tobytes(), tile_map.shape
+            tile_size, tile_map.tobytes(), tex_palette, tile_map.shape
         )
 
     def _get_asset(
