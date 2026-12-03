@@ -2,9 +2,9 @@ import sys
 from traceback import print_exception
 from typing import List
 
+from src.config.config import Config
 from src.engine.engine import Engine
-from src.parser.parser import Parser
-from src.parser.parser_exceptions import ParsingError
+from src.store import StoreException, StoreFactory
 
 
 class Main:
@@ -17,11 +17,14 @@ class Main:
             )
             return 1
         try:
-            config = Parser().parse_config(av[1])
-        except ParsingError as err:
-            print(f"Parsing error:\n{err}", file=sys.stderr)
+            StoreFactory.create_instance(
+                model=Config,
+                save_file_path=av[1]
+            )
+        except StoreException as exc:
+            print(f"Error while loading config:\n{exc}", file=sys.stderr)
             return 1
-        Engine(config).run()
+        Engine().run()
         return 0
 
 

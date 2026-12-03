@@ -3,7 +3,7 @@ from typing import List, Optional, Set, Tuple
 
 import numpy as np
 
-from src.config.config import Config
+from src.config.config import Config, GameConfig, LevelsConfig
 from src.entities.behaviors.pacman_behavior import pacman_behavior
 from src.entities.behaviors.utils import can_reach
 from src.entities.entity import DIRECTION_ANIM
@@ -15,6 +15,7 @@ from src.event.user_event import UserEvent
 from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
+from src.store import StoreFactory
 from src.ui import Drawable, Maze
 from src.ui.base import Sprite
 
@@ -24,15 +25,42 @@ class GameScene(Scene):
     view: GameView
     tick_count: int
     pacman_desired_direction: Optional[Direction] = None
+    levels_config: LevelsConfig
+    game_config: GameConfig
 
-    def __init__(self, config: Config) -> None:
-        super().__init__(config)
+    def __init__(self) -> None:
+        super().__init__()
 
         self.tick_count = 0
-        maze_provider = MazeProvider.get_instance(
-            size=(config.levels[0].width, config.levels[0].height)
+
+        config_store = StoreFactory.get_instance(Config)
+
+        levels_view = config_store.get_view(
+            "levels", LevelsConfig
         )
-        maze_provider.generate(hash(config.levels[0].seed))
+
+        self.levels_config = levels_view.get()
+
+        def levels_update_callback(levels_config: LevelsConfig) -> None:
+            self.levels_config = levels_config
+
+        levels_view.subscribe(levels_update_callback)
+
+        game_view = config_store.get_view("game", GameConfig)
+        self.game_config = game_view.get()
+
+        def game_update_callback(game_config: GameConfig) -> None:
+            self.game_config = game_config
+
+        game_view.subscribe(game_update_callback)
+
+        maze_provider = MazeProvider.get_instance(
+            size=(
+                self.levels_config.levels[0].width,
+                self.levels_config.levels[0].height
+            )
+        )
+        maze_provider.generate(hash(self.levels_config.levels[0].seed))
 
         pac_gums = np.array(maze_provider.tile_maze == CORRIDOR).astype(
             np.uint8
@@ -44,8 +72,11 @@ class GameScene(Scene):
 
         for _ in range(
             min(
-                config.levels[0].super_pacgums,
-                self.config.levels[0].width * self.config.levels[0].height,
+                self.levels_config.levels[0].super_pacgums,
+                (
+                    self.levels_config.levels[0].width
+                    * self.levels_config.levels[0].height
+                ),
             )
         ):
             new_coord = (
@@ -103,7 +134,6 @@ class GameScene(Scene):
         ]
 
     def __update_pacman(self, events: List[UserEvent]) -> None:
-        print([event.event_id for event in events])
         for event in events:
             if event.event_id == EventId.MOVE_UP:
                 self.pacman_desired_direction = Direction.UP
@@ -122,7 +152,7 @@ class GameScene(Scene):
             self.view.pacman.direction = self.pacman_desired_direction
             self.pacman_desired_direction = None
 
-        speed = self.config.game.pacman_speed
+        speed = self.game_config.pacman_speed
         nx, ny = self.view.pacman.behavior(self.view)
         if nx or ny:
             self.view.pacman.animation_index += speed

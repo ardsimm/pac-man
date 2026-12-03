@@ -1,8 +1,8 @@
-from typing import Dict, List, Optional
+from typing import Optional
 
 import numpy as np
 
-from src.config.config import Config
+from src.config.config import Config, KeymapConfig
 from src.event.event import Event
 from src.event.event_id import EventId
 from src.event.system_event import KeyDownEvent
@@ -12,25 +12,34 @@ from src.scenes.internals.game_scene import GameScene
 from src.scenes.internals.pause_scene import PauseScene
 from src.scenes.internals.ui_scene import UIScene
 from src.scenes.scene_type import SceneType
-from src.ui.base import Item, Dim
+from src.store import StoreFactory
+from src.ui.base import Dim, Item
 
 
 class SceneManager:
 
     __instance: Optional["SceneManager"] = None
     frame: np.ndarray
-    __scene_stack: List[Scene]
-    __scenes: Dict[SceneType, Scene]
-    config: Config
+    __scene_stack: list[Scene]
+    __scenes: dict[SceneType, Scene]
+    keymap: KeymapConfig
 
-    def __init__(self, config: Config) -> None:
-        self.config = config
+    def __init__(self) -> None:
+        config_store = StoreFactory.get_instance(Config)
+        keymap_view = config_store.get_view("keymap", KeymapConfig)
+        self.keymap = config_store.select(keymap_view)
+
+        def keymap_update_callback(keymap: KeymapConfig) -> None:
+            self.keymap = keymap
+
+        keymap_view.subscribe(keymap_update_callback)
+
         self.__scenes = {
-            SceneType.GAME_SCENE: GameScene(config),
-            SceneType.MAIN_MENU_SCENE: UIScene(config),
-            SceneType.PAUSE_SCENE: PauseScene(config),
-            SceneType.GAME_OVER_SCENE: UIScene(config),
-            SceneType.GAME_WON_SCENE: UIScene(config),
+            SceneType.GAME_SCENE: GameScene(),
+            SceneType.MAIN_MENU_SCENE: UIScene(),
+            SceneType.PAUSE_SCENE: PauseScene(),
+            SceneType.GAME_OVER_SCENE: UIScene(),
+            SceneType.GAME_WON_SCENE: UIScene(),
         }
 
         # remove z_index in the future to just use is_fullscreen
@@ -54,26 +63,26 @@ class SceneManager:
         self.__scene_stack.append(scene)
         self.__scene_stack.sort(key=lambda scene: scene.z_index)
 
-    def map_events(self, events: List[KeyDownEvent]) -> List[Event]:
-        mapped_events: List[Event] = []
+    def map_events(self, events: list[KeyDownEvent]) -> list[Event]:
+        mapped_events: list[Event] = []
         for event in events:
             match event:
                 case KeyDownEvent():
-                    if event.keyname.value in self.config.keymap.move_up:
+                    if event.keyname.value in self.keymap.move_up:
                         mapped_events.append(UserEvent(EventId.MOVE_UP))
-                    if event.keyname.value in self.config.keymap.move_left:
+                    if event.keyname.value in self.keymap.move_left:
                         mapped_events.append(UserEvent(EventId.MOVE_LEFT))
-                    if event.keyname.value in self.config.keymap.move_right:
+                    if event.keyname.value in self.keymap.move_right:
                         mapped_events.append(UserEvent(EventId.MOVE_RIGHT))
-                    if event.keyname.value in self.config.keymap.move_down:
+                    if event.keyname.value in self.keymap.move_down:
                         mapped_events.append(UserEvent(EventId.MOVE_DOWN))
-                    if event.keyname.value in self.config.keymap.pause:
+                    if event.keyname.value in self.keymap.pause:
                         mapped_events.append(UserEvent(EventId.PAUSE))
-                    if event.keyname.value in self.config.keymap.menu:
+                    if event.keyname.value in self.keymap.menu:
                         mapped_events.append(UserEvent(EventId.MENU))
         return mapped_events
 
-    def update(self, events: List[Event]) -> None:
+    def update(self, events: list[Event]) -> None:
         if not len(self.__scene_stack):
             return
         self.__scene_stack[len(self.__scene_stack) - 1].update(
@@ -82,8 +91,8 @@ class SceneManager:
             )
         )
 
-    def draw(self) -> List[Item]:
-        items: List[Item] = []
+    def draw(self) -> list[Item]:
+        items: list[Item] = []
         for scene in self.__scene_stack:
             if not scene.is_fullscreen:
                 items.append(Dim())
@@ -92,9 +101,9 @@ class SceneManager:
         return items
 
     @classmethod
-    def get_instance(cls, config: Config) -> "SceneManager":
+    def get_instance(cls) -> "SceneManager":
         if cls.__instance is None:
-            cls.__instance = SceneManager(config)
+            cls.__instance = SceneManager()
         return cls.__instance
 
     def stack_scene(self, scene_type: SceneType) -> None:

@@ -2,7 +2,6 @@ import time
 from typing import List
 
 from src.backend import Backend
-from src.config.config import Config
 from src.engine.clock import Clock
 from src.event import Event, EventId
 from src.render.renderer import Renderer
@@ -18,11 +17,10 @@ class Engine:
     renderer: Renderer
     backend: Backend
 
-    def __init__(self, config: Config) -> None:
+    def __init__(self,) -> None:
         self.clock = Clock(max_ticks=5, tick_rate=60, ts=time.time_ns())
-        self.scene_manager = SceneManager(config=config)
-        self.backend = Backend.init("pygame", config)
-        self.backend.set_display((1920, 1080), False)
+        self.scene_manager = SceneManager()
+        self.backend = Backend.init("pygame")
         self.renderer = Renderer(self.backend)
 
     def tick(self, events: List[Event]) -> None:
