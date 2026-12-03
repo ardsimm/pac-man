@@ -68,8 +68,6 @@ class GameScene(Scene):
         super_pac_gums = np.zeros_like(pac_gums)
         used_coordinates: Set[Tuple[int, int]] = set()
 
-        self.tile_size = 32
-
         for _ in range(
             min(
                 self.levels_config.levels[0].super_pacgums,
