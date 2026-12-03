@@ -29,13 +29,17 @@ class DisplayConfig(BaseModel):
     fullscreen: bool = Field(default=False)
 
 
-class LevelConfig(BaseModel):
+class Level(BaseModel):
     name: str = Field(min_length=2, default="default")
     seed: str = Field(min_length=1, default="42")
     width: int = Field(gt=5, default=15)
     height: int = Field(gt=5, default=15)
     is_perfect: bool = Field(default=False)
     super_pacgums: int = Field(default=16)
+
+
+class LevelsConfig(BaseModel):
+    levels: List[Level] = Field(default=[Level()])
 
 
 class GameConfig(BaseModel):
@@ -48,7 +52,7 @@ class GameConfig(BaseModel):
 
 
 class Config(BaseModel):
-    levels: List[LevelConfig] = Field(default=[LevelConfig()])
+    levels: LevelsConfig = Field(default=LevelsConfig())
     keymap: KeymapConfig = Field(default=KeymapConfig())
     game: GameConfig = Field(default=GameConfig())
     display: DisplayConfig = Field(default=DisplayConfig())

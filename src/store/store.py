@@ -49,7 +49,9 @@ class View(Generic[R, S]):
         return self._model
 
     def get(self) -> S:
-        return cast(S, getattr(self._root, self._field_name)).model_copy(deep=True)
+        return cast(S, getattr(self._root, self._field_name)).model_copy(
+            deep=True
+        )
 
     def get_fromroot(self, root: R) -> S:
         return cast(S, getattr(root, self._field_name)).model_copy(deep=True)

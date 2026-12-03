@@ -5,11 +5,12 @@ import numpy as np
 import numpy.typing as npt
 import pygame
 
-from src.config.config import Config
+from src.config.config import Config, DisplayConfig
 from src.config.keys import KeyName
 from src.event.event import Event
 from src.event.event_id import EventId
 from src.event.system_event import KeyDownEvent, SystemEvent
+from src.store import StoreFactory
 
 from .backend import Backend
 
@@ -18,9 +19,9 @@ WEB = sys.platform == "emscripten"
 
 class PyGameBackend(Backend):
 
-    config: Config
+    display_config: DisplayConfig
 
-    def __init__(self, config: Config) -> None:
+    def __init__(self) -> None:
         pygame.display.init()
         self._screen: pygame.Surface | None = None
         self.key_map = {
@@ -35,8 +36,18 @@ class PyGameBackend(Backend):
             "s": KeyName.S,
             "d": KeyName.D,
         }
-        self.config = config
+        config_store = StoreFactory.get_instance(Config)
+        display_view = config_store.get_view("display", DisplayConfig)
+        self.display_config = display_view.get()
+
+        def display_update_callback(display_config: DisplayConfig) -> None:
+            self.display_config = display_config
+
+        display_view.subscribe(display_update_callback)
+
         pygame.init()
+
+        self._set_display()
 
     @property
     def _surface(self) -> pygame.Surface:
@@ -48,10 +59,17 @@ class PyGameBackend(Backend):
     def size(self) -> tuple[int, int]:
         return self._surface.size
 
-    def set_display(self, size: tuple[int, int], fullscreen: bool) -> None:
+    def _set_display(self) -> None:
+
+        size = (
+            self.display_config.width,
+            self.display_config.height
+        )
+
         if WEB:
             self._screen = pygame.display.set_mode(size)
-        elif fullscreen:
+
+        elif self.display_config.fullscreen:
             self._screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         else:
             sw, sh = self.get_screen_size()

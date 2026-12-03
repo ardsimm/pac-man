@@ -3,14 +3,14 @@ from typing import List
 import numpy as np
 import numpy.typing as npt
 
-from src.render.viewport import ScaleMode, Viewport
-from src.ui.base import Dim, Item, Text, Sprite, TileMap
-from src.ui import Anchor
 from src.backend import Backend
+from src.render.viewport import ScaleMode, Viewport
+from src.ui import Anchor
+from src.ui.base import Dim, Item, Sprite, Text, TileMap
 
+from .font import FontRenderer
 from .models import Frame
 from .texture.texture_manager import TextureManager
-from .font import FontRenderer
 
 
 class Renderer:

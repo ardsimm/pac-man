@@ -4,7 +4,6 @@ from typing import Dict, Literal, Optional
 import numpy as np
 import numpy.typing as npt
 
-from src.config.config import Config
 from src.config.keys import KeyName
 from src.event.event import Event
 
@@ -13,10 +12,6 @@ BACKEND = Literal["pygame"]
 
 class Backend(ABC):
     key_map: Dict[str, KeyName]
-
-    @abstractmethod
-    def set_display(self, size: tuple[int, int], fullscreen: bool) -> None:
-        pass
 
     @property
     @abstractmethod
@@ -40,9 +35,9 @@ class Backend(ABC):
         pass
 
     @staticmethod
-    def init(backend: BACKEND, config: Config) -> "Backend":
+    def init(backend: BACKEND) -> "Backend":
         match backend:
             case "pygame":
                 from .pygame_backend import PyGameBackend
 
-                return PyGameBackend(config)
+                return PyGameBackend()
