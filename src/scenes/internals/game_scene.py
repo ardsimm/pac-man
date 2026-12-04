@@ -86,8 +86,8 @@ class GameScene(Scene):
                 or not pac_gums[new_coord[0], new_coord[1]]
             ):
                 new_coord = (
-                    random.randint(0, maze_provider.size[0] - 1),
-                    random.randint(0, maze_provider.size[1] - 1),
+                    random.randint(0, maze_provider.tile_maze.shape[1] - 1),
+                    random.randint(0, maze_provider.tile_maze.shape[0] - 1),
                 )
 
             used_coordinates.add(new_coord)

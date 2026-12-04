@@ -37,7 +37,7 @@ class Level(BaseModel):
     width: int = Field(gt=5, default=15)
     height: int = Field(gt=5, default=15)
     is_perfect: bool = Field(default=False)
-    super_pacgums: int = Field(default=16)
+    super_pacgums: int = Field(default=24)
 
 
 class LevelsConfig(BaseModel):
@@ -46,7 +46,6 @@ class LevelsConfig(BaseModel):
 
 class GameConfig(BaseModel):
     lives: int = Field(default=3)
-    pacgum: int = Field(default=42)
     points_per_pacgum: int = Field(default=10)
     points_per_super_pacgum: int = Field(default=50)
     points_per_ghost: int = Field(default=200)
