@@ -42,6 +42,7 @@ class PyGameBackend(Backend):
 
         def display_update_callback(display_config: DisplayConfig) -> None:
             self.display_config = display_config
+            self._set_display()
 
         display_view.subscribe(display_update_callback)
 

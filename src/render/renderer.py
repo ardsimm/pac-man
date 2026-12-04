@@ -26,12 +26,6 @@ class Renderer:
 
         def display_update_callback(display_config: DisplayConfig) -> None:
             self.display_config = display_config
-            size = (self.display_config.width, self.display_config.height)
-            if (
-                size == self.vp.tile
-                and self.display_config.scale_mode == self.vp.scale_mode
-            ):
-                return
             self._compute_viewport()
 
         display_view.subscribe(display_update_callback)
@@ -46,11 +40,12 @@ class Renderer:
     def _compute_viewport(self) -> None:
         GRID = (50, 50)
 
-        size = (self.display_config.width, self.display_config.height)
+        w, h = self._backend.size
         self.vp = Viewport.compute(
-            size, (GRID[0], GRID[1]),
-            self.display_config.scale_mode
+            (w, h), GRID, self.display_config.scale_mode
         )
+        if self.frame.shape[:2] != (h, w):
+            self.frame = np.zeros((h, w, 4), np.uint8)
 
     def _dim(self) -> None:
         ox, oy = max(self.vp.offsets[0], 0), max(self.vp.offsets[1], 0)
