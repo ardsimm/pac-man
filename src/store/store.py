@@ -170,15 +170,28 @@ class Store(Generic[R]):
             callback(new)
         if self._save_file_path is not None:
             try:
-                with open(self._save_file_path, "w") as save_file:
-                    save_file.write(new.model_dump_json())
-            except OSError as e:
-                print(
-                    f"Error while serializing store {
-                        new.__class__.__name__
-                    }: {e}",
-                    file=sys.stderr
-                )
+                self.save(new)
+            except StoreSerializationError as e:
+                print(e, file=sys.stderr)
+
+    def save(self, value: Optional[R] = None) -> None:
+        if self._save_file_path is None:
+            raise StoreSerializationError(
+                f"Failed to serialize {
+                    self._root.__class__.__name__
+                }: no save file registered for store"
+            )
+        if value is None:
+            value = self._root
+        try:
+            with open(self._save_file_path, "w") as save_file:
+                save_file.write(value.model_dump_json())
+        except OSError as e:
+            raise StoreSerializationError(
+                f"Error while serializing store {
+                    value.__class__.__name__
+                }: {e}"
+            )
 
 
 class StoreFactory:
