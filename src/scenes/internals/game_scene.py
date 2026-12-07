@@ -1,5 +1,5 @@
 import random
-from typing import List, Optional, Set, Tuple
+from typing import Callable, List, Optional, Set, Tuple
 
 import numpy as np
 
@@ -15,7 +15,8 @@ from src.event.user_event import UserEvent
 from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
-from src.store import StoreFactory
+from src.scores.score import PlayerScore, Scores
+from src.store import Store, StoreFactory, StoreSerializationError
 from src.ui import Drawable, Maze
 from src.ui.base import Sprite
 
@@ -27,6 +28,10 @@ class GameScene(Scene):
     pacman_desired_direction: Optional[Direction] = None
     levels_config: LevelsConfig
     game_config: GameConfig
+    scores: Scores
+    current_score: PlayerScore
+    score_store: Store[Scores]
+    unsubscribers: List[Callable[[], None]]
 
     def __init__(self) -> None:
         super().__init__()
@@ -44,15 +49,34 @@ class GameScene(Scene):
         def levels_update_callback(levels_config: LevelsConfig) -> None:
             self.levels_config = levels_config
 
-        levels_view.subscribe(levels_update_callback)
-
         game_view = config_store.get_view("game", GameConfig)
         self.game_config = game_view.get()
 
         def game_update_callback(game_config: GameConfig) -> None:
             self.game_config = game_config
 
-        game_view.subscribe(game_update_callback)
+        try:
+            self.score_store = StoreFactory.create_instance(
+                model=Scores,
+                save_file_path="data/scores.json"
+            )
+        except StoreSerializationError:
+            self.score_store = StoreFactory.create_instance(
+                model=Scores,
+                initial=Scores(),
+                save_file_path="data/scores.json"
+            )
+
+        self.current_score = PlayerScore()
+
+        def scores_update_callback(scores: Scores) -> None:
+            self.scores = scores
+
+        self.unsubscribers = [
+            levels_view.subscribe(levels_update_callback),
+            game_view.subscribe(game_update_callback),
+            self.score_store.subscribe_root(scores_update_callback)
+        ]
 
         maze_provider = MazeProvider.get_instance(
             size=(
@@ -177,6 +201,11 @@ class GameScene(Scene):
             self.view.pacman.y += int(self.view.pacman.y_step)
             self.view.pacman.y_step = 0.0
 
+        if self.view.pac_gums[self.view.pacman.y, self.view.pacman.x]:
+            self.current_score.score += 1
+            self.current_score.pacgums_eaten += 1
+            self.view.pac_gums[self.view.pacman.y, self.view.pacman.x] = 0
+
     def update(self, events: List[Event]) -> None:
         user_events: List[UserEvent] = []
         for event in events:
@@ -185,3 +214,7 @@ class GameScene(Scene):
                     user_events.append(event)
         self.__update_pacman(user_events)
         self.tick_count += 1
+
+    def __del__(self) -> None:
+        for unsubscriber in self.unsubscribers:
+            unsubscriber()
