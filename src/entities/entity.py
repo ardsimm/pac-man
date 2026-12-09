@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable, List, Tuple
 
 from src.enums.direction import Direction
-from src.event.user_event import UserEvent
+from src.event import Event
 
 if TYPE_CHECKING:
     from src.scenes.view.game_view import GameView
@@ -30,5 +30,5 @@ class Entity(ABC):
     y_step: float = 0.0
 
     @abstractmethod
-    def update(self, events: List[UserEvent], view: GameView) -> None:
+    def update(self, events: List[Event], view: GameView) -> List[Event]:
         pass
