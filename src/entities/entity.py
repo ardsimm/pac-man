@@ -32,3 +32,7 @@ class Entity(ABC):
     @abstractmethod
     def update(self, events: List[Event], view: GameView) -> List[Event]:
         pass
+
+    @property
+    def pos(self) -> Tuple[int, int]:
+        return (self.x, self.y)

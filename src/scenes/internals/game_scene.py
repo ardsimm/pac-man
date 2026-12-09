@@ -4,6 +4,7 @@ from typing import Callable, List, Optional, Set, Tuple
 import numpy as np
 
 from src.config.config import Config, GameConfig, LevelsConfig
+from src.entities.behaviors.ghost_behaviors import generic_chase_behaviour
 from src.entities.behaviors.pacman_behavior import pacman_behavior
 from src.entities.entity import DIRECTION_ANIM
 from src.entities.ghost import Ghost
@@ -122,7 +123,7 @@ class GameScene(Scene):
                 x=maze_dimension[1] * 2 - 1,
                 y=1,
                 direction=Direction.UP,
-                behavior=pacman_behavior,
+                behavior=generic_chase_behaviour,
                 sprite="clyde",
                 animation_index=0,
                 mode=GhostMode.CHASE
@@ -130,7 +131,7 @@ class GameScene(Scene):
                 x=1,
                 y=1,
                 direction=Direction.UP,
-                behavior=pacman_behavior,
+                behavior=generic_chase_behaviour,
                 sprite="blinky",
                 animation_index=0,
                 mode=GhostMode.CHASE
@@ -138,7 +139,7 @@ class GameScene(Scene):
                 x=1,
                 y=maze_dimension[0] * 2 - 1,
                 direction=Direction.UP,
-                behavior=pacman_behavior,
+                behavior=generic_chase_behaviour,
                 sprite="pinky",
                 animation_index=0,
                 mode=GhostMode.CHASE
@@ -146,7 +147,7 @@ class GameScene(Scene):
                 x=maze_dimension[1] * 2 - 1,
                 y=maze_dimension[0] * 2 - 1,
                 direction=Direction.UP,
-                behavior=pacman_behavior,
+                behavior=generic_chase_behaviour,
                 sprite="inky",
                 animation_index=0,
                 mode=GhostMode.CHASE
@@ -225,6 +226,8 @@ class GameScene(Scene):
                 case UserEvent():
                     user_events.append(event)
         user_events = self.view.pacman.update(user_events, self.view)
+        for ghost in self.view.ghosts:
+            user_events = ghost.update(user_events, self.view)
         self.tick_count += 1
 
     def __del__(self) -> None:
