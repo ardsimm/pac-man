@@ -4,6 +4,7 @@ from typing import List
 
 from src.config.config import Config
 from src.engine.engine import Engine
+from src.scores.score import PlayerScore
 from src.store import StoreException, StoreFactory
 
 
@@ -22,7 +23,19 @@ class Main:
                 save_file_path=av[1]
             )
         except StoreException as exc:
-            print(f"Error while loading config:\n{exc}", file=sys.stderr)
+            print(
+                f"Error while creating config store:\n{exc}",
+                file=sys.stderr
+            )
+            return 1
+        try:
+            StoreFactory.create_instance(
+                model=PlayerScore,
+                initial=PlayerScore(),
+                save_file_path="data/scores.json"
+            )
+        except StoreException as exc:
+            print(f"Error while creating score store:\n{exc}", file=sys.stderr)
             return 1
         Engine().run()
         return 0
