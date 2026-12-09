@@ -7,8 +7,10 @@ from src.config.config import Config, GameConfig, LevelsConfig
 from src.entities.behaviors.pacman_behavior import pacman_behavior
 from src.entities.behaviors.utils import can_reach
 from src.entities.entity import DIRECTION_ANIM
+from src.entities.ghost import Ghost
 from src.entities.pacman import Pacman
 from src.enums import Direction
+from src.enums.ghost_mode import GhostMode
 from src.event.event import Event
 from src.event.event_id import EventId
 from src.event.user_event import UserEvent
@@ -129,7 +131,39 @@ class GameScene(Scene):
                 sprite="pacman",
                 animation_index=0,
             ),
-            ghosts=[],
+            ghosts=[Ghost(
+                x=maze_dimension[1] * 2 - 1,
+                y=1,
+                direction=Direction.UP,
+                behavior=pacman_behavior,
+                sprite="clyde",
+                animation_index=0,
+                mode=GhostMode.CHASE
+            ), Ghost(
+                x=1,
+                y=1,
+                direction=Direction.UP,
+                behavior=pacman_behavior,
+                sprite="blinky",
+                animation_index=0,
+                mode=GhostMode.CHASE
+            ), Ghost(
+                x=1,
+                y=maze_dimension[0] * 2 - 1,
+                direction=Direction.UP,
+                behavior=pacman_behavior,
+                sprite="pinky",
+                animation_index=0,
+                mode=GhostMode.CHASE
+            ), Ghost(
+                x=maze_dimension[1] * 2 - 1,
+                y=maze_dimension[0] * 2 - 1,
+                direction=Direction.UP,
+                behavior=pacman_behavior,
+                sprite="inky",
+                animation_index=0,
+                mode=GhostMode.CHASE
+            )],
             maze=maze_provider.tile_maze,
             pac_gums=pac_gums,
             super_pac_gums=super_pac_gums,
@@ -152,6 +186,42 @@ class GameScene(Scene):
                 1,
                 1,
                 self.view.pacman.animation_index // 25,
+            ),
+            Sprite(
+                f"{self.view.ghosts[0].sprite}/"
+                f"{DIRECTION_ANIM[self.view.ghosts[0].direction]}",
+                self.view.ghosts[0].x + self.view.ghosts[0].x_step,
+                self.view.ghosts[0].y + self.view.ghosts[0].y_step,
+                1,
+                1,
+                self.view.ghosts[0].animation_index // 25,
+            ),
+            Sprite(
+                f"{self.view.ghosts[1].sprite}/"
+                f"{DIRECTION_ANIM[self.view.ghosts[1].direction]}",
+                self.view.ghosts[1].x + self.view.ghosts[1].x_step,
+                self.view.ghosts[1].y + self.view.ghosts[1].y_step,
+                1,
+                1,
+                self.view.ghosts[1].animation_index // 25,
+            ),
+            Sprite(
+                f"{self.view.ghosts[2].sprite}/"
+                f"{DIRECTION_ANIM[self.view.ghosts[2].direction]}",
+                self.view.ghosts[2].x + self.view.ghosts[2].x_step,
+                self.view.ghosts[2].y + self.view.ghosts[2].y_step,
+                1,
+                1,
+                self.view.ghosts[2].animation_index // 25,
+            ),
+            Sprite(
+                f"{self.view.ghosts[3].sprite}/"
+                f"{DIRECTION_ANIM[self.view.ghosts[0].direction]}",
+                self.view.ghosts[3].x + self.view.ghosts[3].x_step,
+                self.view.ghosts[3].y + self.view.ghosts[3].y_step,
+                1,
+                1,
+                self.view.ghosts[3].animation_index // 25,
             ),
         ]
 
