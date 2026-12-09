@@ -126,6 +126,7 @@ class GameScene(Scene):
                 GameConfig
             ).get()
         )
+        self.view.init()
 
     def draw(self) -> List[Drawable]:
         return [
