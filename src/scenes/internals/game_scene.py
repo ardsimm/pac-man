@@ -5,12 +5,10 @@ import numpy as np
 
 from src.config.config import Config, GameConfig, LevelsConfig
 from src.entities.behaviors.pacman_behavior import pacman_behavior
-from src.entities.behaviors.utils import can_reach
 from src.entities.entity import DIRECTION_ANIM
 from src.entities.pacman import Pacman
 from src.enums import Direction
 from src.event.event import Event
-from src.event.event_id import EventId
 from src.event.user_event import UserEvent
 from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
@@ -27,9 +25,7 @@ class GameScene(Scene):
     tick_count: int
     pacman_desired_direction: Optional[Direction] = None
     levels_config: LevelsConfig
-    game_config: GameConfig
     scores: Scores
-    current_score: PlayerScore
     score_store: Store[Scores]
     unsubscribers: List[Callable[[], None]]
 
@@ -49,12 +45,6 @@ class GameScene(Scene):
         def levels_update_callback(levels_config: LevelsConfig) -> None:
             self.levels_config = levels_config
 
-        game_view = config_store.get_view("game", GameConfig)
-        self.game_config = game_view.get()
-
-        def game_update_callback(game_config: GameConfig) -> None:
-            self.game_config = game_config
-
         try:
             self.score_store = StoreFactory.create_instance(
                 model=Scores,
@@ -67,14 +57,11 @@ class GameScene(Scene):
                 save_file_path="data/scores.json"
             )
 
-        self.current_score = PlayerScore()
-
         def scores_update_callback(scores: Scores) -> None:
             self.scores = scores
 
         self.unsubscribers = [
             levels_view.subscribe(levels_update_callback),
-            game_view.subscribe(game_update_callback),
             self.score_store.subscribe_root(scores_update_callback)
         ]
 
@@ -133,6 +120,11 @@ class GameScene(Scene):
             maze=maze_provider.tile_maze,
             pac_gums=pac_gums,
             super_pac_gums=super_pac_gums,
+            current_score=PlayerScore(),
+            game_config=StoreFactory.get_instance(Config).get_view(
+                "game",
+                GameConfig
+            ).get()
         )
 
     def draw(self) -> List[Drawable]:
@@ -155,64 +147,13 @@ class GameScene(Scene):
             ),
         ]
 
-    def __update_pacman(self, events: List[UserEvent]) -> None:
-        for event in events:
-            if event.event_id == EventId.MOVE_UP:
-                self.pacman_desired_direction = Direction.UP
-            elif event.event_id == EventId.MOVE_RIGHT:
-                self.pacman_desired_direction = Direction.RIGHT
-            elif event.event_id == EventId.MOVE_DOWN:
-                self.pacman_desired_direction = Direction.DOWN
-            elif event.event_id == EventId.MOVE_LEFT:
-                self.pacman_desired_direction = Direction.LEFT
-
-        if (
-            self.pacman_desired_direction
-            and can_reach(
-                self.view.maze,
-                (self.view.pacman.x, self.view.pacman.y),
-                self.pacman_desired_direction,
-            )
-            and abs(self.view.pacman.x_step) <= 0.1
-            and abs(self.view.pacman.y_step) <= 0.1
-        ):
-            self.view.pacman.direction = self.pacman_desired_direction
-            self.pacman_desired_direction = None
-            self.view.pacman.x_step = 0.0
-            self.view.pacman.y_step = 0.0
-
-        speed = self.game_config.pacman_speed
-        nx, ny = self.view.pacman.behavior(self.view)
-
-        if nx or ny:
-            self.view.pacman.animation_index += speed
-        self.view.pacman.x_step += nx * (speed / 100)
-        self.view.pacman.y_step += ny * (speed / 100)
-
-        if abs(self.view.pacman.x_step) > abs(self.view.pacman.y_step):
-            self.view.pacman.y_step = 0.0
-        elif abs(self.view.pacman.x_step) < abs(self.view.pacman.y_step):
-            self.view.pacman.x_step = 0.0
-
-        if abs(self.view.pacman.x_step) >= 1.0:
-            self.view.pacman.x += int(self.view.pacman.x_step)
-            self.view.pacman.x_step = 0.0
-        if abs(self.view.pacman.y_step) >= 1.0:
-            self.view.pacman.y += int(self.view.pacman.y_step)
-            self.view.pacman.y_step = 0.0
-
-        if self.view.pac_gums[self.view.pacman.y, self.view.pacman.x]:
-            self.current_score.score += 1
-            self.current_score.pacgums_eaten += 1
-            self.view.pac_gums[self.view.pacman.y, self.view.pacman.x] = 0
-
     def update(self, events: List[Event]) -> None:
-        user_events: List[UserEvent] = []
+        user_events: List[Event] = []
         for event in events:
             match event:
                 case UserEvent():
                     user_events.append(event)
-        self.__update_pacman(user_events)
+        user_events = self.view.pacman.update(user_events, self.view)
         self.tick_count += 1
 
     def __del__(self) -> None:
