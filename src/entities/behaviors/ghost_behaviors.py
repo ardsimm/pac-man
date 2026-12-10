@@ -1,13 +1,13 @@
 from typing import Tuple
 
 from src.entities.ghost import DIRECTION_DELTA_MAP
-from src.enums import Direction
 from src.maze.maze_provider import CORRIDOR
 from src.scenes.view.game_view import GameView
 
 
 def generic_chase_behaviour(view: GameView) -> Tuple[int, int]:
     return (view.pacman.x, view.pacman.y)
+
 
 def blinky_behaviour(view: GameView) -> Tuple[int, int]:
     maze_h, maze_w = view.maze.shape
@@ -35,11 +35,14 @@ def blinky_behaviour(view: GameView) -> Tuple[int, int]:
 
     return (target_x, target_y)
 
+
 def pinky_behaviour(view: GameView) -> Tuple[int, int]:
     return (view.pacman.x, view.pacman.y)
 
+
 def inky_behaviour(view: GameView) -> Tuple[int, int]:
     return (view.pacman.x, view.pacman.y)
+
 
 def clyde_behaviour(view: GameView) -> Tuple[int, int]:
     return (view.pacman.x, view.pacman.y)
