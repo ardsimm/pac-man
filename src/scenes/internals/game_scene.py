@@ -4,7 +4,12 @@ from typing import Callable, List, Optional, Set, Tuple
 import numpy as np
 
 from src.config.config import Config, GameConfig, LevelsConfig
-from src.entities.behaviors.ghost_behaviors import generic_chase_behaviour
+from src.entities.behaviors.ghost_behaviors import (
+    blinky_behaviour,
+    clyde_behaviour,
+    inky_behaviour,
+    pinky_behaviour,
+)
 from src.entities.behaviors.pacman_behavior import pacman_behavior
 from src.entities.entity import DIRECTION_ANIM
 from src.entities.ghost import Ghost
@@ -123,7 +128,7 @@ class GameScene(Scene):
                 x=maze_dimension[1] * 2 - 1,
                 y=1,
                 direction=Direction.UP,
-                behavior=generic_chase_behaviour,
+                behavior=clyde_behaviour,
                 sprite="clyde",
                 animation_index=0,
                 mode=GhostMode.CHASE
@@ -131,7 +136,7 @@ class GameScene(Scene):
                 x=1,
                 y=1,
                 direction=Direction.UP,
-                behavior=generic_chase_behaviour,
+                behavior=blinky_behaviour,
                 sprite="blinky",
                 animation_index=0,
                 mode=GhostMode.CHASE
@@ -139,7 +144,7 @@ class GameScene(Scene):
                 x=1,
                 y=maze_dimension[0] * 2 - 1,
                 direction=Direction.UP,
-                behavior=generic_chase_behaviour,
+                behavior=pinky_behaviour,
                 sprite="pinky",
                 animation_index=0,
                 mode=GhostMode.CHASE
@@ -147,7 +152,7 @@ class GameScene(Scene):
                 x=maze_dimension[1] * 2 - 1,
                 y=maze_dimension[0] * 2 - 1,
                 direction=Direction.UP,
-                behavior=generic_chase_behaviour,
+                behavior=inky_behaviour,
                 sprite="inky",
                 animation_index=0,
                 mode=GhostMode.CHASE
