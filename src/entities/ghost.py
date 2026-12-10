@@ -1,7 +1,15 @@
 from __future__ import annotations
 
 from collections import deque
-from typing import TYPE_CHECKING, Callable, Dict, List, Tuple, override
+from typing import (
+    TYPE_CHECKING,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Tuple,
+    override
+)
 
 from src.entities.entity import Entity
 from src.enums import Direction
@@ -11,6 +19,23 @@ from src.maze.maze_provider import CORRIDOR
 
 if TYPE_CHECKING:
     from src.scenes.view.game_view import GameView
+
+
+DIRECTION_DELTA_MAP: Dict[Optional[Direction], Tuple[int, int]] = {
+    Direction.UP: (0, -1),
+    Direction.RIGHT: (1, 0),
+    Direction.DOWN: (0, 1),
+    Direction.LEFT: (1, 0),
+    None: (0, 0)
+}
+
+DELTA_DIRECTION_MAP: Dict[Tuple[int, int], Optional[Direction]] = {
+    (0, -1): Direction.UP,
+    (1, 0): Direction.RIGHT,
+    (0, 1): Direction.DOWN,
+    (-1, 0): Direction.LEFT,
+    (0, 0): None
+}
 
 
 class Ghost(Entity):
@@ -100,6 +125,11 @@ class Ghost(Entity):
             else:
                 self.nx, self.ny = self.x, self.y
 
+        delta = (self.nx - self.x, self.ny - self.y)
+        direction = DELTA_DIRECTION_MAP[delta]
+        if direction:
+            self.direction = direction
+
         speed = min(
             int(view.game_config.pacman_speed * 0.9),
             view.game_config.pacman_speed - 1
@@ -107,8 +137,9 @@ class Ghost(Entity):
 
         if self.nx or self.ny:
             self.animation_index += speed
-        self.x_step += (self.nx - self.x) * (speed / 100)
-        self.y_step += (self.ny - self.y) * (speed / 100)
+
+        self.x_step += delta[0] * (speed / 100)
+        self.y_step += delta[1] * (speed / 100)
 
         if abs(self.x_step) > abs(self.y_step):
             self.y_step = 0.0
