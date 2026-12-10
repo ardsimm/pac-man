@@ -13,25 +13,30 @@ def blinky_behaviour(view: GameView) -> Tuple[int, int]:
     maze_h, maze_w = view.maze.shape
     target_x = max(
         min(
-            maze_w,
+            maze_w - 1,
             view.pacman.x + (4 * DIRECTION_DELTA_MAP[view.pacman.direction][0])
         ),
         0
     )
     target_y = max(
         min(
-            maze_h,
+            maze_h - 1,
             view.pacman.y + (4 * DIRECTION_DELTA_MAP[view.pacman.direction][1])
         ),
         0
     )
 
-    while view.maze[target_y, target_x] != CORRIDOR:
+    pinky = next(ghost for ghost in view.ghosts if ghost.sprite == "pinky")
+    while view.maze[target_y, target_x] != CORRIDOR or (
+        pinky.x == target_x and pinky.y == target_y
+    ) and (target_x != view.pacman.x or target_y != view.pacman.y):
         # Set target 1 tile closer to pacman until it is at a CORRIDOR
+        pacman_dx = view.pacman.x - target_x
+        pacman_dy = view.pacman.y - target_y
         if target_x != view.pacman.x:
-            target_x -= 1 * DIRECTION_DELTA_MAP[view.pacman.direction][0]
+            target_x += pacman_dx
         else:
-            target_y -= 1 * DIRECTION_DELTA_MAP[view.pacman.direction][1]
+            target_y += pacman_dy
 
     return (target_x, target_y)
 
