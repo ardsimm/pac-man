@@ -75,24 +75,10 @@ class Maze:
             (self.super_pac_gum_texture, 0)
         )
 
-    def _gums(self, mask: npt.NDArray[np.uint8], texture: str) -> list[Item]:
-        return [
-            Sprite(
-                texture,
-                self.x + col,
-                self.y + row,
-                1,
-                1,
-            )
-            for row, col in np.argwhere(mask)
-        ]
-
     def items(self) -> list[Item]:
         grid = self.walls.copy()
         grid[self.pac_gums.astype(bool)] = PACGUM
         grid[self.super_pac_gums.astype(bool)] = SUPER_PACGUM
         return [
             TileMap(self.walls_texture, self.x, self.y, grid, self._palette()),
-            *self._gums(self.pac_gums, self.pac_gum_texture),
-            *self._gums(self.super_pac_gums, self.super_pac_gum_texture),
         ]
