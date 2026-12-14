@@ -29,9 +29,7 @@ class GameView(View):
         def game_config_update_callback(new_game_config: GameConfig) -> None:
             self.game_config = new_game_config
 
-        self.unsubscribers = [
-            game_view.subscribe(game_config_update_callback)
-        ]
+        self.unsubscribers = [game_view.subscribe(game_config_update_callback)]
 
     def __del__(self) -> None:
         for unsubscriber in self.unsubscribers:

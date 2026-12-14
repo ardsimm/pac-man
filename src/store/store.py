@@ -33,11 +33,7 @@ class View(Generic[R, S]):
     _model: type[S]
 
     def __init__(
-        self,
-        field_name: str,
-        root: R,
-        store: "Store[R]",
-        model: type[S]
+        self, field_name: str, root: R, store: "Store[R]", model: type[S]
     ) -> None:
         self._field_name = field_name
         self._root = root
@@ -61,15 +57,13 @@ class View(Generic[R, S]):
 
     def set(self, value: S) -> None:
         if not isinstance(value, self._model):
-            raise StoreUpdateError(
-                f"Error updating view for store {
+            raise StoreUpdateError(f"Error updating view for store {
                     self._store.__class__.__name__
                 }: excpected value of type {
                     self._model.__name__
                 }, got {
                     value.__class__.__name__
-                }"
-            )
+                }")
         self._store._model_copy(update={self._field_name: value})
 
     def subscribe(self, callback: Callable[[S], None]) -> Callable[[], None]:
@@ -115,9 +109,7 @@ class Store(Generic[R]):
             return slicing_views[0]
         view = View[R, S](field_name, self._root, self, model)
         if not isinstance(getattr(self._root, field_name), model):
-            raise TypeError(
-                f"Invalid type {model} for field {field_name}"
-            )
+            raise TypeError(f"Invalid type {model} for field {field_name}")
         self._views.append(view)
         return view
 
@@ -176,22 +168,18 @@ class Store(Generic[R]):
 
     def save(self, value: Optional[R] = None) -> None:
         if self._save_file_path is None:
-            raise StoreSerializationError(
-                f"Failed to serialize {
+            raise StoreSerializationError(f"Failed to serialize {
                     self._root.__class__.__name__
-                }: no save file registered for store"
-            )
+                }: no save file registered for store")
         if value is None:
             value = self._root
         try:
             with open(self._save_file_path, "w") as save_file:
                 save_file.write(value.model_dump_json())
         except OSError as e:
-            raise StoreSerializationError(
-                f"Error while serializing store {
+            raise StoreSerializationError(f"Error while serializing store {
                     value.__class__.__name__
-                }: {e}"
-            )
+                }: {e}")
 
 
 class StoreFactory:
