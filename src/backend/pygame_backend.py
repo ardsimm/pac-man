@@ -76,7 +76,7 @@ class PyGameBackend(Backend):
 
     def get_screen_size(self) -> tuple[int, int]:
         if WEB:
-            from js import window  # type: ignore[attr-defined]
+            from js import window  # type: ignore[import-not-found]
 
             return int(window.innerWidth), int(window.innerHeight)
         return pygame.display.get_desktop_sizes()[0]

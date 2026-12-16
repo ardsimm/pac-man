@@ -1,5 +1,5 @@
-import random
-from typing import Callable, List, Optional, Set, Tuple
+import hashlib
+from typing import Callable, List, Optional
 
 import numpy as np
 
@@ -51,19 +51,18 @@ class GameScene(Scene):
         game_config_view = config_store.get_view("game", GameConfig)
         levels_view = config_store.get_view("levels", LevelsConfig)
 
-
         self.game_config = game_config_view.get()
         self.levels_config = levels_view.get()
 
         def game_update_callback(game_config: GameConfig) -> None:
             self.game_config = game_config
-        
+
         def levels_update_callback(levels_config: LevelsConfig) -> None:
             self.levels_config = levels_config
-        
+
         def scores_update_callback(scores: Scores) -> None:
             self.scores = scores
-        
+
         self.unsubscribers = [
             game_config_view.subscribe(game_update_callback),
             levels_view.subscribe(levels_update_callback),
@@ -82,33 +81,21 @@ class GameScene(Scene):
             np.uint8
         )
         super_pac_gums = np.zeros_like(pac_gums)
-        used_coordinates: Set[Tuple[int, int]] = set()
 
-        for _ in range(
-            min(
-                self.levels_config.levels[0].super_pacgums,
-                (
-                    self.levels_config.levels[0].width
-                    * self.levels_config.levels[0].height
-                ),
-            )
-        ):
-            new_coord = (
-                random.randint(0, maze_provider.size[0] - 1),
-                random.randint(0, maze_provider.size[1] - 1),
-            )
-            while (
-                new_coord in used_coordinates
-                or not pac_gums[new_coord[0], new_coord[1]]
-            ):
-                new_coord = (
-                    random.randint(0, maze_provider.tile_maze.shape[1] - 1),
-                    random.randint(0, maze_provider.tile_maze.shape[0] - 1),
-                )
+        seed = hashlib.sha256(
+            self.levels_config.levels[0].seed.encode("utf-8")
+        ).hexdigest()
+        rng = np.random.default_rng(seed=int(seed, 16))
 
-            used_coordinates.add(new_coord)
-            pac_gums[new_coord[0], new_coord[1]] = 0
-            super_pac_gums[new_coord[0], new_coord[1]] = 1
+        pos = np.argwhere(pac_gums == 1)
+
+        nb_super = min(self.levels_config.levels[0].super_pacgums, len(pos))
+        choice = rng.choice(pos, size=nb_super, replace=False)
+
+        if nb_super > 0:
+            r, c = choice.T
+            super_pac_gums[r, c] = 1
+            pac_gums[r, c] = 0
 
         maze_dimension = maze_provider.size
 
@@ -131,11 +118,8 @@ class GameScene(Scene):
                     direction_behaviour=clyde_behaviour,
                     sprite="clyde",
                     animation_index=0,
-                    speed=min(
-                        pacman.speed - 1,
-                        int(pacman.speed * 0.9)
-                    ),
-                    mode=GhostMode.CHASE
+                    speed=min(pacman.speed - 1, int(pacman.speed * 0.9)),
+                    mode=GhostMode.CHASE,
                 ),
                 Ghost(
                     x=1,
@@ -144,42 +128,35 @@ class GameScene(Scene):
                     direction_behaviour=blinky_behaviour,
                     sprite="blinky",
                     animation_index=0,
-                    speed=min(
-                        pacman.speed - 1,
-                        int(pacman.speed * 0.9)
-                    ),
-                    mode=GhostMode.CHASE
-                ), Ghost(
+                    speed=min(pacman.speed - 1, int(pacman.speed * 0.9)),
+                    mode=GhostMode.CHASE,
+                ),
+                Ghost(
                     x=1,
                     y=maze_dimension[0] * 2 - 1,
                     direction=Direction.UP,
                     direction_behaviour=pinky_behaviour,
                     sprite="pinky",
                     animation_index=0,
-                    speed=min(
-                        pacman.speed - 1,
-                        int(pacman.speed * 0.9)
-                    ),
-                    mode=GhostMode.CHASE
-                ), Ghost(
+                    speed=min(pacman.speed - 1, int(pacman.speed * 0.9)),
+                    mode=GhostMode.CHASE,
+                ),
+                Ghost(
                     x=maze_dimension[1] * 2 - 1,
                     y=maze_dimension[0] * 2 - 1,
                     direction=Direction.UP,
                     direction_behaviour=inky_behaviour,
                     sprite="inky",
                     animation_index=0,
-                    speed=min(
-                        pacman.speed - 1,
-                        int(pacman.speed * 0.9)
-                    ),
-                    mode=GhostMode.CHASE
-                )
+                    speed=min(pacman.speed - 1, int(pacman.speed * 0.9)),
+                    mode=GhostMode.CHASE,
+                ),
             ],
             maze=maze_provider.tile_maze,
             pac_gums=pac_gums,
             super_pac_gums=super_pac_gums,
             current_score=PlayerScore(),
-            game_config=self.game_config
+            game_config=self.game_config,
         )
         self.view.init()
 
