@@ -1,3 +1,4 @@
+import asyncio
 import time
 from typing import List
 
@@ -17,7 +18,9 @@ class Engine:
     renderer: Renderer
     backend: Backend
 
-    def __init__(self,) -> None:
+    def __init__(
+        self,
+    ) -> None:
         self.clock = Clock(max_ticks=5, tick_rate=60, ts=time.time_ns())
         self.scene_manager = SceneManager()
         self.backend = Backend.init("pygame")
@@ -29,7 +32,7 @@ class Engine:
     def draw(self) -> None:
         self.renderer.render(self.scene_manager.draw())
 
-    def run(self) -> None:
+    async def run(self) -> None:
         pending: list[Event] = []
         while self.running:
             events = self.backend.poll_events()
@@ -46,4 +49,6 @@ class Engine:
                 self.draw()
                 pending = []
             else:
-                time.sleep(self.clock.time_to_next_tick / 1_000_000_000)
+                await asyncio.sleep(
+                    self.clock.time_to_next_tick / 1_000_000_000
+                )

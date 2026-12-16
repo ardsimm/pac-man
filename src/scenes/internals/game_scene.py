@@ -16,7 +16,7 @@ from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
 from src.scores.score import PlayerScore, Scores
-from src.store import Store, StoreFactory, StoreSerializationError
+from src.store import Store, StoreFactory
 from src.ui import Drawable, Maze
 from src.ui.base import Sprite
 
@@ -37,40 +37,28 @@ class GameScene(Scene):
         self.tick_count = 0
 
         config_store = StoreFactory.get_instance(Config)
+        self.score_store = StoreFactory.get_instance(Scores)
+        self.scores = self.score_store.get()
 
-        levels_view = config_store.get_view(
-            "levels", LevelsConfig
-        )
+        levels_view = config_store.get_view("levels", LevelsConfig)
 
         self.levels_config = levels_view.get()
 
         def levels_update_callback(levels_config: LevelsConfig) -> None:
             self.levels_config = levels_config
 
-        try:
-            self.score_store = StoreFactory.create_instance(
-                model=Scores,
-                save_file_path="data/scores.json"
-            )
-        except StoreSerializationError:
-            self.score_store = StoreFactory.create_instance(
-                model=Scores,
-                initial=Scores(),
-                save_file_path="data/scores.json"
-            )
-
         def scores_update_callback(scores: Scores) -> None:
             self.scores = scores
 
         self.unsubscribers = [
             levels_view.subscribe(levels_update_callback),
-            self.score_store.subscribe_root(scores_update_callback)
+            self.score_store.subscribe_root(scores_update_callback),
         ]
 
         maze_provider = MazeProvider.get_instance(
             size=(
                 self.levels_config.levels[0].width,
-                self.levels_config.levels[0].height
+                self.levels_config.levels[0].height,
             )
         )
         maze_provider.generate(hash(self.levels_config.levels[0].seed))
@@ -118,47 +106,51 @@ class GameScene(Scene):
                 sprite="pacman",
                 animation_index=0,
             ),
-            ghosts=[Ghost(
-                x=maze_dimension[1] * 2 - 1,
-                y=1,
-                direction=Direction.UP,
-                behavior=pacman_behavior,
-                sprite="clyde",
-                animation_index=0,
-                mode=GhostMode.CHASE
-            ), Ghost(
-                x=1,
-                y=1,
-                direction=Direction.UP,
-                behavior=pacman_behavior,
-                sprite="blinky",
-                animation_index=0,
-                mode=GhostMode.CHASE
-            ), Ghost(
-                x=1,
-                y=maze_dimension[0] * 2 - 1,
-                direction=Direction.UP,
-                behavior=pacman_behavior,
-                sprite="pinky",
-                animation_index=0,
-                mode=GhostMode.CHASE
-            ), Ghost(
-                x=maze_dimension[1] * 2 - 1,
-                y=maze_dimension[0] * 2 - 1,
-                direction=Direction.UP,
-                behavior=pacman_behavior,
-                sprite="inky",
-                animation_index=0,
-                mode=GhostMode.CHASE
-            )],
+            ghosts=[
+                Ghost(
+                    x=maze_dimension[1] * 2 - 1,
+                    y=1,
+                    direction=Direction.UP,
+                    behavior=pacman_behavior,
+                    sprite="clyde",
+                    animation_index=0,
+                    mode=GhostMode.CHASE,
+                ),
+                Ghost(
+                    x=1,
+                    y=1,
+                    direction=Direction.UP,
+                    behavior=pacman_behavior,
+                    sprite="blinky",
+                    animation_index=0,
+                    mode=GhostMode.CHASE,
+                ),
+                Ghost(
+                    x=1,
+                    y=maze_dimension[0] * 2 - 1,
+                    direction=Direction.UP,
+                    behavior=pacman_behavior,
+                    sprite="pinky",
+                    animation_index=0,
+                    mode=GhostMode.CHASE,
+                ),
+                Ghost(
+                    x=maze_dimension[1] * 2 - 1,
+                    y=maze_dimension[0] * 2 - 1,
+                    direction=Direction.UP,
+                    behavior=pacman_behavior,
+                    sprite="inky",
+                    animation_index=0,
+                    mode=GhostMode.CHASE,
+                ),
+            ],
             maze=maze_provider.tile_maze,
             pac_gums=pac_gums,
             super_pac_gums=super_pac_gums,
             current_score=PlayerScore(),
-            game_config=StoreFactory.get_instance(Config).get_view(
-                "game",
-                GameConfig
-            ).get()
+            game_config=StoreFactory.get_instance(Config)
+            .get_view("game", GameConfig)
+            .get(),
         )
         self.view.init()
 
