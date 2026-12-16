@@ -17,7 +17,9 @@ class Engine:
     renderer: Renderer
     backend: Backend
 
-    def __init__(self,) -> None:
+    def __init__(
+        self,
+    ) -> None:
         self.clock = Clock(max_ticks=5, tick_rate=60, ts=time.time_ns())
         self.scene_manager = SceneManager()
         self.backend = Backend.init("pygame")

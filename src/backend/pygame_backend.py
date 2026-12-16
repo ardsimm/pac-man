@@ -62,10 +62,7 @@ class PyGameBackend(Backend):
 
     def _set_display(self) -> None:
 
-        size = (
-            self.display_config.width,
-            self.display_config.height
-        )
+        size = (self.display_config.width, self.display_config.height)
 
         if WEB:
             self._screen = pygame.display.set_mode(size)

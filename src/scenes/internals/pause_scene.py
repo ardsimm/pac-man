@@ -15,7 +15,9 @@ class PauseScene(Scene):
         return [
             Button(
                 "Pause",
-                Box(x=17, y=22.5, width=16, height=5), 3, (255, 255, 255, 255)
+                Box(x=17, y=22.5, width=16, height=5),
+                3,
+                (255, 255, 255, 255),
             )
         ]
 

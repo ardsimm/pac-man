@@ -51,7 +51,7 @@ class Renderer:
         ox, oy = max(self.vp.offsets[0], 0), max(self.vp.offsets[1], 0)
         w = self.vp.grid[0] * self.vp.tile[0]
         h = self.vp.grid[1] * self.vp.tile[1]
-        frame_view = self.frame[oy:oy + h, ox:ox + w]
+        frame_view = self.frame[oy: oy + h, ox: ox + w]
 
         # Divide rgb(a) channel by two by shifting the bit by one on the right
         np.right_shift(frame_view, 1, out=frame_view)
@@ -85,7 +85,7 @@ class Renderer:
         x: float,
         y: float,
         sprite: npt.NDArray[np.uint8],
-        masked: bool = True
+        masked: bool = True,
     ) -> None:
         h, w = sprite.shape[:2]
 
@@ -128,6 +128,6 @@ class Renderer:
                         self.frame,
                         *self.vp.to_px(item.x, item.y),
                         bake_map,
-                        masked=False
+                        masked=False,
                     )
         self._backend.present(self.frame)

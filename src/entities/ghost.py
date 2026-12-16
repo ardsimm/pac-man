@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable, List, Tuple, override
+from typing import (
+    TYPE_CHECKING,
+    Callable,
+    List,
+)
 
 from src.entities.entity import Entity
 from src.enums import Direction
@@ -21,8 +25,14 @@ class Ghost(Entity):
         direction: Direction,
         sprite: str,
         animation_index: int,
-        behavior: Callable[[GameView], Tuple[int, int]],
+        direction_behaviour: Callable[[
+                Entity,
+                GameView,
+                List[Event]],
+            Direction
+        ],
         mode: GhostMode,
+        speed: int,
         x_step: float = 0.0,
         y_step: float = 0.0,
     ) -> None:
@@ -32,12 +42,9 @@ class Ghost(Entity):
             direction,
             sprite,
             animation_index,
-            behavior,
+            direction_behaviour,
+            speed,
             x_step,
             y_step,
         )
         self.mode = mode
-
-    @override
-    def update(self, events: List[Event], view: GameView) -> List[Event]:
-        raise NotImplementedError("Method not implemented")

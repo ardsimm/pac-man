@@ -18,21 +18,17 @@ class Main:
             )
             return 1
         try:
-            StoreFactory.create_instance(
-                model=Config,
-                save_file_path=av[1]
-            )
+            StoreFactory.create_instance(model=Config, save_file_path=av[1])
         except StoreException as exc:
             print(
-                f"Error while creating config store:\n{exc}",
-                file=sys.stderr
+                f"Error while creating config store:\n{exc}", file=sys.stderr
             )
             return 1
         try:
             StoreFactory.create_instance(
                 model=PlayerScore,
                 initial=PlayerScore(),
-                save_file_path="data/scores.json"
+                save_file_path="data/scores.json",
             )
         except StoreException as exc:
             print(f"Error while creating score store:\n{exc}", file=sys.stderr)
