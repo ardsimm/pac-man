@@ -48,18 +48,24 @@ class GameScene(Scene):
         self.score_store = StoreFactory.get_instance(Scores)
         self.scores = self.score_store.get()
 
+        game_config_view = config_store.get_view("game", GameConfig)
         levels_view = config_store.get_view("levels", LevelsConfig)
 
+
+        self.game_config = game_config_view.get()
         self.levels_config = levels_view.get()
 
+        def game_update_callback(game_config: GameConfig) -> None:
+            self.game_config = game_config
+        
         def levels_update_callback(levels_config: LevelsConfig) -> None:
             self.levels_config = levels_config
-
+        
         def scores_update_callback(scores: Scores) -> None:
             self.scores = scores
-
+        
         self.unsubscribers = [
-            game_view.subscribe(game_update_callback),
+            game_config_view.subscribe(game_update_callback),
             levels_view.subscribe(levels_update_callback),
             self.score_store.subscribe_root(scores_update_callback),
         ]
@@ -173,9 +179,7 @@ class GameScene(Scene):
             pac_gums=pac_gums,
             super_pac_gums=super_pac_gums,
             current_score=PlayerScore(),
-            game_config=StoreFactory.get_instance(Config)
-            .get_view("game", GameConfig)
-            .get(),
+            game_config=self.game_config
         )
         self.view.init()
 
