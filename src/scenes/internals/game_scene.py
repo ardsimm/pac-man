@@ -4,14 +4,21 @@ from typing import Callable, List, Optional, Set, Tuple
 import numpy as np
 
 from src.config.config import Config, GameConfig, LevelsConfig
-from src.entities.behaviors.pacman_behavior import pacman_behavior
-from src.entities.entity import DIRECTION_ANIM
+from src.entities.behaviours.ghost_behaviours import (
+    blinky_behaviour,
+    clyde_behaviour,
+    inky_behaviour,
+    pinky_behaviour,
+)
+from src.entities.behaviours.pacman_behaviour import (
+    pacman_direction_behaviour,
+)
+from src.entities.constants import DIRECTION_ANIM
 from src.entities.ghost import Ghost
 from src.entities.pacman import Pacman
 from src.enums import Direction
 from src.enums.ghost_mode import GhostMode
 from src.event.event import Event
-from src.event.user_event import UserEvent
 from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
@@ -26,6 +33,7 @@ class GameScene(Scene):
     view: GameView
     tick_count: int
     pacman_desired_direction: Optional[Direction] = None
+    game_config: GameConfig
     levels_config: LevelsConfig
     scores: Scores
     score_store: Store[Scores]
@@ -51,6 +59,7 @@ class GameScene(Scene):
             self.scores = scores
 
         self.unsubscribers = [
+            game_view.subscribe(game_update_callback),
             levels_view.subscribe(levels_update_callback),
             self.score_store.subscribe_root(scores_update_callback),
         ]
@@ -97,52 +106,68 @@ class GameScene(Scene):
 
         maze_dimension = maze_provider.size
 
+        pacman = Pacman(
+            x=maze_dimension[1] - (1 if not maze_dimension[1] % 2 else 0),
+            y=maze_dimension[0],
+            direction=Direction.UP,
+            direction_behaviour=pacman_direction_behaviour,
+            sprite="pacman",
+            animation_index=0,
+            speed=self.game_config.pacman_speed,
+        )
         self.view = GameView(
-            pacman=Pacman(
-                x=maze_dimension[1] - (1 if not maze_dimension[1] % 2 else 0),
-                y=maze_dimension[0],
-                direction=Direction.UP,
-                behavior=pacman_behavior,
-                sprite="pacman",
-                animation_index=0,
-            ),
+            pacman=pacman,
             ghosts=[
                 Ghost(
                     x=maze_dimension[1] * 2 - 1,
                     y=1,
                     direction=Direction.UP,
-                    behavior=pacman_behavior,
+                    direction_behaviour=clyde_behaviour,
                     sprite="clyde",
                     animation_index=0,
-                    mode=GhostMode.CHASE,
+                    speed=min(
+                        pacman.speed - 1,
+                        int(pacman.speed * 0.9)
+                    ),
+                    mode=GhostMode.CHASE
                 ),
                 Ghost(
                     x=1,
                     y=1,
                     direction=Direction.UP,
-                    behavior=pacman_behavior,
+                    direction_behaviour=blinky_behaviour,
                     sprite="blinky",
                     animation_index=0,
-                    mode=GhostMode.CHASE,
-                ),
-                Ghost(
+                    speed=min(
+                        pacman.speed - 1,
+                        int(pacman.speed * 0.9)
+                    ),
+                    mode=GhostMode.CHASE
+                ), Ghost(
                     x=1,
                     y=maze_dimension[0] * 2 - 1,
                     direction=Direction.UP,
-                    behavior=pacman_behavior,
+                    direction_behaviour=pinky_behaviour,
                     sprite="pinky",
                     animation_index=0,
-                    mode=GhostMode.CHASE,
-                ),
-                Ghost(
+                    speed=min(
+                        pacman.speed - 1,
+                        int(pacman.speed * 0.9)
+                    ),
+                    mode=GhostMode.CHASE
+                ), Ghost(
                     x=maze_dimension[1] * 2 - 1,
                     y=maze_dimension[0] * 2 - 1,
                     direction=Direction.UP,
-                    behavior=pacman_behavior,
+                    direction_behaviour=inky_behaviour,
                     sprite="inky",
                     animation_index=0,
-                    mode=GhostMode.CHASE,
-                ),
+                    speed=min(
+                        pacman.speed - 1,
+                        int(pacman.speed * 0.9)
+                    ),
+                    mode=GhostMode.CHASE
+                )
             ],
             maze=maze_provider.tile_maze,
             pac_gums=pac_gums,
@@ -211,12 +236,9 @@ class GameScene(Scene):
         ]
 
     def update(self, events: List[Event]) -> None:
-        user_events: List[Event] = []
-        for event in events:
-            match event:
-                case UserEvent():
-                    user_events.append(event)
-        user_events = self.view.pacman.update(user_events, self.view)
+        self.view.pacman.update(events, self.view)
+        for ghost in self.view.ghosts:
+            ghost.update(events, self.view)
         self.tick_count += 1
 
     def __del__(self) -> None:

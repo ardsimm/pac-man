@@ -10,5 +10,5 @@ __all__ = [
     "StoreException",
     "StoreIntitializationError",
     "StoreSerializationError",
-    "StoreFactory"
+    "StoreFactory",
 ]

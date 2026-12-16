@@ -50,6 +50,7 @@ class GameConfig(BaseModel):
     points_per_super_pacgum: int = Field(default=50)
     points_per_ghost: int = Field(default=200)
     pacman_speed: int = Field(default=10)
+    pacman_corner_cutoff_range: float = Field(default=0.2, gt=0, lt=1)
 
 
 class Config(BaseModel):

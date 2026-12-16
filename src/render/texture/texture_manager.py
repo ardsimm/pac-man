@@ -38,8 +38,7 @@ class TextureManager:
         EMPTY = np.zeros((th, tw, 4), np.uint8)
         grid = np.stack(
             [
-                self.get_asset(tex[0], th, tw, tex[1])
-                if tex else EMPTY
+                self.get_asset(tex[0], th, tw, tex[1]) if tex else EMPTY
                 for tex in tex_palette
             ]
             + [EMPTY]
@@ -72,7 +71,6 @@ class TextureManager:
         tile_map: npt.NDArray[np.uint8],
         tile_size: tuple[int, int],
         tex_palette: TexPalette,
-
     ) -> npt.NDArray[np.uint8]:
         tile_map = tile_map.astype(np.uint8, copy=False)
         return self._cached_bake(

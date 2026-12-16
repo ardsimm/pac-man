@@ -1,0 +1,208 @@
+from collections import deque
+from math import sqrt
+from typing import Dict, List, Tuple, cast
+
+from src.entities.constants import (
+    DELTA_DIRECTION_MAP,
+    DIRECTION_DELTA_MAP,
+    REVERSED_DIRECTIONS,
+)
+from src.entities.entity import Entity
+from src.enums.direction import Direction
+from src.event import Event
+from src.maze.maze_provider import CORRIDOR
+from src.scenes.view.game_view import GameView
+
+
+def _get_maze_tile_neighbours(
+    view: GameView, current: Tuple[int, int]
+) -> List[Tuple[int, int]]:
+    DIRECTIONS: List[Tuple[int, int]] = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+    x, y = current
+    maze_h, maze_w = view.maze.shape
+    neighbours: List[Tuple[int, int]] = []
+
+    for dx, dy in DIRECTIONS:
+        nx, ny = x + dx, y + dy
+        if not (0 <= nx < maze_w and 0 <= ny < maze_h):
+            continue
+        if view.maze[ny, nx] == CORRIDOR:
+            neighbours.append((nx, ny))
+    return neighbours
+
+
+def bfs(
+    ghost: Entity, target: Tuple[int, int], view: GameView
+) -> List[Tuple[int, int]]:
+    start = (ghost.x, ghost.y)
+    queue: deque[Tuple[int, int]] = deque([start])
+    visited = {start}
+    prev_nodes: Dict[Tuple[int, int], Tuple[int, int]] = {}
+
+    while queue:
+        current = queue.popleft()
+        if current == target:
+            break
+        for neighbour in _get_maze_tile_neighbours(view, current):
+            if neighbour in visited:
+                continue
+            visited.add(neighbour)
+            prev_nodes[neighbour] = current
+            queue.append(neighbour)
+
+    if target not in visited:
+        return []
+
+    path: List[Tuple[int, int]] = []
+    current = target
+    while current != start:
+        path.append(current)
+        current = prev_nodes[current]
+    path.reverse()
+    return path
+
+
+def _is_intersection(
+    self: Entity,
+    view: GameView
+) -> bool:
+    if self.direction in [Direction.UP, Direction.DOWN]:
+        return cast(
+            bool,
+            view.maze[self.y - 1, self.x] == CORRIDOR
+            or view.maze[self.y + 1, self.x] == CORRIDOR
+        )
+    return cast(
+        bool,
+        view.maze[self.y, self.x - 1] == CORRIDOR
+        or view.maze[self.y, self.x + 1] == CORRIDOR
+    )
+
+
+def basic_ghost_behaviour(
+    self: Entity,
+    view: GameView,
+    target: Tuple[int, int]
+) -> Direction:
+    if not _is_intersection(self, view):
+        return self.direction
+
+    path_to_pacman = bfs(
+        self,
+        target=target,
+        view=view
+    )
+
+    if not len(path_to_pacman):
+        optimal_direction = None
+    else:
+        next_tile = path_to_pacman[0]
+        optimal_direction = DELTA_DIRECTION_MAP[(
+            next_tile[0] - self.x,
+            next_tile[1] - self.y,
+        )]
+    if (
+        optimal_direction is None
+        or optimal_direction == REVERSED_DIRECTIONS[self.direction]
+        and self.can_reach(
+            view=view,
+            direction=self.direction
+        )
+    ):
+        return self.direction
+    return optimal_direction
+
+
+def blinky_behaviour(
+    self: Entity,
+    view: GameView,
+    events: List[Event]
+) -> Direction:
+    return basic_ghost_behaviour(self, view, view.pacman.pos)
+
+
+def pinky_behaviour(
+    self: Entity,
+    view: GameView,
+    events: List[Event]
+) -> Direction:
+    pacman_delta = DIRECTION_DELTA_MAP[view.pacman.direction]
+    target = (
+        min(
+            max(0, view.pacman.x + 4 * pacman_delta[0]),
+            view.maze.shape[1] - 1
+        ),
+        min(
+            max(0, view.pacman.y + 4 * pacman_delta[1]),
+            view.maze.shape[0] - 1
+        )
+    )
+
+    while view.maze[target[1], target[0]] != CORRIDOR:
+        target = (
+            target[0] - pacman_delta[0],
+            target[1] - pacman_delta[1]
+        )
+
+    if target[0] == self.x and target[1] == self.y:
+        target = view.pacman.pos
+
+    return basic_ghost_behaviour(self, view, target)
+
+
+def inky_behaviour(
+    self: Entity,
+    view: GameView,
+    events: List[Event]
+) -> Direction:
+    pacman_delta = DIRECTION_DELTA_MAP[view.pacman.direction]
+    pacman_projected_pos = (
+        min(
+            max(0, view.pacman.x + 2 * pacman_delta[0]),
+            view.maze.shape[1] - 1
+        ),
+        min(
+            max(0, view.pacman.y + 2 * pacman_delta[1]),
+            view.maze.shape[0] - 1
+        )
+    )
+    blinky = next(
+        ghost
+        for ghost in view.ghosts
+        if ghost.sprite == "inky"
+    )
+    dist_to_blinky = (
+        pacman_projected_pos[0] - blinky.pos[0],
+        pacman_projected_pos[1] - blinky.pos[1],
+    )
+    target = (
+        min(
+            max(0, pacman_projected_pos[0] + dist_to_blinky[0]),
+            view.maze.shape[1] - 1
+        ),
+        min(
+            max(0, pacman_projected_pos[1] + dist_to_blinky[1]),
+            view.maze.shape[0] - 1
+        )
+    )
+    if view.maze[target[1], target[0]] != CORRIDOR:
+        target = view.pacman.pos
+    return basic_ghost_behaviour(self, view, target)
+
+
+def clyde_behaviour(
+    self: Entity,
+    view: GameView,
+    events: List[Event]
+) -> Direction:
+    distance_to_pacman = (
+        sqrt(
+            abs(self.x - view.pacman.x) ** 2
+            + abs(self.y - view.pacman.y) ** 2
+        )
+    )
+    if distance_to_pacman <= 8:
+        return basic_ghost_behaviour(self, view, view.pacman.pos)
+    else:
+        # TODO: Use scatter behaviour
+        return basic_ghost_behaviour(self, view, self.pos)

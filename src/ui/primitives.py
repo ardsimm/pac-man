@@ -72,7 +72,7 @@ class Maze:
             *((self.walls_texture, i) for i in range(16)),
             None,  # CORRIDOR -> 16
             (self.pac_gum_texture, 0),
-            (self.super_pac_gum_texture, 0)
+            (self.super_pac_gum_texture, 0),
         )
 
     def items(self) -> list[Item]:
