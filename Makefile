@@ -1,6 +1,8 @@
 VENV ?= .venv
 CONFIG_FILE ?= data/config/config.json
 
+WEB_BUILD_F ?= src/web/dist
+
 $(VENV): pyproject.toml
 	uv sync
 
@@ -9,6 +11,16 @@ run: install
 
 install: $(VENV)
 
+web-build: 
+	rm -rf $(WEB_BUILD_F)
+	mkdir $(WEB_BUILD_F)
+	zip -qr $(WEB_BUILD_F)/game.zip src assets data -x "src/web/*" "*__pycache__*"
+		cp mazegenerator-2.1.0-py3-none-any.whl src/web/index.html src/web/main.js $(WEB_BUILD_F)
+
+web-serve: web-build
+	python3 -m http.server $(WEB_PORT) --directory $(WEB_BUILD_F)
+	
+	
 debug: install
 	uv run python -m pdb -m src
 
