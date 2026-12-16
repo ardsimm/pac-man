@@ -23,7 +23,7 @@ from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
 from src.scores.score import PlayerScore, Scores
-from src.store import Store, StoreFactory, StoreSerializationError
+from src.store import Store, StoreFactory
 from src.ui import Drawable, Maze
 from src.ui.base import Sprite
 
@@ -45,13 +45,8 @@ class GameScene(Scene):
         self.tick_count = 0
 
         config_store = StoreFactory.get_instance(Config)
-
-        game_view = config_store.get_view("game", GameConfig)
-
-        self.game_config = game_view.get()
-
-        def game_update_callback(game_config: GameConfig) -> None:
-            self.game_config = game_config
+        self.score_store = StoreFactory.get_instance(Scores)
+        self.scores = self.score_store.get()
 
         levels_view = config_store.get_view("levels", LevelsConfig)
 
@@ -59,17 +54,6 @@ class GameScene(Scene):
 
         def levels_update_callback(levels_config: LevelsConfig) -> None:
             self.levels_config = levels_config
-
-        try:
-            self.score_store = StoreFactory.create_instance(
-                model=Scores, save_file_path="data/scores.json"
-            )
-        except StoreSerializationError:
-            self.score_store = StoreFactory.create_instance(
-                model=Scores,
-                initial=Scores(),
-                save_file_path="data/scores.json",
-            )
 
         def scores_update_callback(scores: Scores) -> None:
             self.scores = scores
