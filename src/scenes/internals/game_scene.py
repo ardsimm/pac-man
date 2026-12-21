@@ -18,11 +18,15 @@ from src.entities.ghost import Ghost
 from src.entities.ghost_ids import GhostId
 from src.entities.pacman import Pacman
 from src.enums import Direction
+from src.enums.ghost_mode import GhostMode
 from src.enums.navigation_id import NavigationId
+from src.event import GameEvent
 from src.event.event import Event
 from src.event.game_event import (
     GhostFrightenEndEvent,
     GhostFrightenStartEvent,
+    GhostScatterEndEvent,
+    GhostScatterStartEvent,
     PacmanDeathEvent,
     SuperPacgumEatenEvent,
 )
@@ -48,6 +52,8 @@ class GameScene(Scene):
     score_store: Store[Scores]
     unsubscribers: List[Callable[[], None]]
     ghosts_frightened_tick: Optional[int] = None
+    last_cycle_change_tick = 0
+    current_cycle: GhostMode = GhostMode.CHASE
 
     def __init__(self) -> None:
         super().__init__()
@@ -132,6 +138,7 @@ class GameScene(Scene):
                 Ghost(
                     x=maze_dimension[1] * 2 - 1,
                     y=1,
+                    corner=(1, 0),
                     direction=Direction.UP,
                     direction_behaviour=clyde_behaviour,
                     id=GhostId.CLYDE,
@@ -145,6 +152,7 @@ class GameScene(Scene):
                 Ghost(
                     x=1,
                     y=1,
+                    corner=(0, 0),
                     direction=Direction.UP,
                     direction_behaviour=blinky_behaviour,
                     id=GhostId.BLINKY,
@@ -157,6 +165,7 @@ class GameScene(Scene):
                 ), Ghost(
                     x=1,
                     y=maze_dimension[0] * 2 - 1,
+                    corner=(0, 1),
                     direction=Direction.UP,
                     direction_behaviour=pinky_behaviour,
                     id=GhostId.PINKY,
@@ -169,6 +178,7 @@ class GameScene(Scene):
                 ), Ghost(
                     x=maze_dimension[1] * 2 - 1,
                     y=maze_dimension[0] * 2 - 1,
+                    corner=(1, 1),
                     direction=Direction.UP,
                     direction_behaviour=inky_behaviour,
                     id=GhostId.INKY,
@@ -251,6 +261,8 @@ class GameScene(Scene):
             if isinstance(event, SuperPacgumEatenEvent):
                 filtered_events.append(GhostFrightenStartEvent())
                 self.ghosts_frightened_tick = self.tick_count
+                self.current_cycle = GhostMode.FRIGHTENED
+                self.last_cycle_change_tick = self.tick_count
             elif isinstance(event, PacmanDeathEvent):
                 return [NavigationEvent(navigate_to=NavigationId.GAME_OVER)]
             else:
@@ -267,6 +279,33 @@ class GameScene(Scene):
             ):
                 self.ghosts_frightened_tick = None
                 filtered_events.append(GhostFrightenEndEvent())
+                self.current_cycle = GhostMode.CHASE
+                self.last_cycle_change_tick = self.tick_count
+
+        time_since_cycle_change = (
+            (self.tick_count - self.last_cycle_change_tick)
+            * self.display_config.frame_time
+        )
+
+        if (
+            self.current_cycle == GhostMode.CHASE
+            and (
+                time_since_cycle_change
+                >= self.game_config.chase_cycle_duration)
+        ):
+            self.last_cycle_change_tick = self.tick_count
+            filtered_events.append(GhostScatterStartEvent())
+            self.current_cycle = GhostMode.SCATTER
+        elif (
+            self.current_cycle == GhostMode.SCATTER
+            and (
+                time_since_cycle_change
+                >= self.game_config.scatter_cycle_duration
+            )
+        ):
+            self.last_cycle_change_tick = self.tick_count
+            filtered_events.append(GhostScatterEndEvent())
+            self.current_cycle = GhostMode.CHASE
 
         for ghost in self.view.ghosts:
             events = ghost.update(filtered_events, self.view)

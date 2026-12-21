@@ -87,6 +87,69 @@ def _is_intersection(
     )
 
 
+def _get_next_direction(
+    self: Entity,
+    view: GameView,
+    target: Tuple[int, int]
+) -> Direction:
+    path_to_pacman = bfs(
+        self,
+        target=target,
+        view=view
+    )
+
+    if not len(path_to_pacman):
+        optimal_direction = None
+    else:
+        next_tile = path_to_pacman[0]
+        optimal_direction = DELTA_DIRECTION_MAP[(
+            next_tile[0] - self.x,
+            next_tile[1] - self.y,
+        )]
+    if (
+        optimal_direction is None
+        or optimal_direction == REVERSED_DIRECTIONS[self.direction]
+        and self.can_reach(
+            view=view,
+            direction=self.direction
+        )
+    ):
+        return self.direction
+    return optimal_direction
+
+
+def scatter_ghost_behaviour(self: Entity, view: GameView) -> Direction:
+    self = cast(Ghost, self)
+    if not _is_intersection(self, view):
+        return self.direction
+    x_window = (
+        self.corner[0] * (view.maze.shape[1] // 4),
+        (1 + self.corner[0] * 3) * (view.maze.shape[0] // 4)
+    )
+    y_window = (
+        self.corner[1] * (view.maze.shape[0] // 4),
+        (1 + self.corner[1] * 3) * (view.maze.shape[0] // 4)
+    )
+
+    while (
+        not self.random_scatter_target
+        or self.pos == self.random_scatter_target
+        or view.maze[
+            self.random_scatter_target[1], self.random_scatter_target[0]
+        ] != CORRIDOR
+    ):
+        self.random_scatter_target = (
+            randint(x_window[0], x_window[1] - 1),
+            randint(y_window[0], y_window[1] - 1)
+        )
+
+    return _get_next_direction(
+        self,
+        view,
+        self.random_scatter_target
+    )
+
+
 def frightened_ghost_behaviour(
     self: Entity,
     view: GameView
@@ -135,39 +198,18 @@ def basic_ghost_behaviour(
     ):
         self.force_turn_around = False
         return REVERSED_DIRECTIONS[self.direction]
+
     if not _is_intersection(self, view):
         return self.direction
 
     if self.mode == GhostMode.FRIGHTENED:
         return frightened_ghost_behaviour(self, view)
-
+    elif self.mode == GhostMode.SCATTER:
+        return scatter_ghost_behaviour(self, view)
     elif self.mode == GhostMode.DEAD:
         target = self.start_pos
 
-    path_to_pacman = bfs(
-        self,
-        target=target,
-        view=view
-    )
-
-    if not len(path_to_pacman):
-        optimal_direction = None
-    else:
-        next_tile = path_to_pacman[0]
-        optimal_direction = DELTA_DIRECTION_MAP[(
-            next_tile[0] - self.x,
-            next_tile[1] - self.y,
-        )]
-    if (
-        optimal_direction is None
-        or optimal_direction == REVERSED_DIRECTIONS[self.direction]
-        and self.can_reach(
-            view=view,
-            direction=self.direction
-        )
-    ):
-        return self.direction
-    return optimal_direction
+    return _get_next_direction(self, view, target)
 
 
 def blinky_behaviour(
@@ -261,5 +303,4 @@ def clyde_behaviour(
     if distance_to_pacman <= 8:
         return basic_ghost_behaviour(self, view, view.pacman.pos)
     else:
-        # TODO: Use scatter behaviour
-        return basic_ghost_behaviour(self, view, self.pos)
+        return scatter_ghost_behaviour(self, view)

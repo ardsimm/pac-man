@@ -42,7 +42,7 @@ class Level(BaseModel):
     width: int = Field(gt=5, default=15)
     height: int = Field(gt=5, default=15)
     is_perfect: bool = Field(default=False)
-    super_pacgums: int = Field(default=24)
+    super_pacgums: int = Field(default=8)
 
 
 class LevelsConfig(BaseModel):
@@ -57,6 +57,8 @@ class GameConfig(BaseModel):
     pacman_speed: int = Field(default=10)
     pacman_corner_cutoff_range: float = Field(default=0.2, gt=0, lt=1)
     ghost_frightened_duration: int = Field(default=5000, gt=1000, lt=42000)
+    chase_cycle_duration: int = Field(default=15000, gt=1000, lt=42000)
+    scatter_cycle_duration: int = Field(default=5000, gt=1000, lt=42000)
 
 
 class Config(BaseModel):

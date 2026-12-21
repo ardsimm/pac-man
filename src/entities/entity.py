@@ -35,6 +35,8 @@ class Entity(ABC):
         if not self.can_reach(view, self.direction):
             return events
 
+        self.animation_index += 10
+
         self.x_step += deltas[0] * (self.speed / 100)
         self.y_step += deltas[1] * (self.speed / 100)
 

@@ -32,6 +32,8 @@ class Ghost(Entity):
     id: GhostId
     last_intersection: Optional[Tuple[int, int]] = None
     force_turn_around: bool = False
+    corner: Tuple[int, int]
+    random_scatter_target: Optional[Tuple[int, int]] = None
 
     def __init__(
         self,
@@ -48,6 +50,7 @@ class Ghost(Entity):
         ],
         speed: int,
         id: GhostId,
+        corner: Tuple[int, int],
         mode: GhostMode = GhostMode.CHASE,
         x_step: float = 0.0,
         y_step: float = 0.0,
@@ -67,15 +70,12 @@ class Ghost(Entity):
         self.mode = mode
         self.turned = False
         self.start_pos = self.pos
+        self.corner = corner
 
     @override
     def update(self, events: List[Event], view: GameView) -> List[Event]:
         for event in events:
-            if isinstance(event, GhostScatterStartEvent):
-                self.mode = GhostMode.SCATTER
-            elif isinstance(event, GhostScatterEndEvent):
-                self.mode = GhostMode.CHASE
-            elif isinstance(event, GhostFrightenStartEvent):
+            if isinstance(event, GhostFrightenStartEvent):
                 if self.mode != GhostMode.FRIGHTENED:
                     self.force_turn_around = True
                 self.mode = GhostMode.FRIGHTENED
@@ -83,6 +83,16 @@ class Ghost(Entity):
             elif isinstance(event, GhostFrightenEndEvent):
                 self.mode = GhostMode.CHASE
                 self.sprite = self.id.value
+            elif (
+                isinstance(event, GhostScatterStartEvent)
+                and self.mode != GhostMode.DEAD
+            ):
+                self.mode = GhostMode.SCATTER
+            elif (
+                isinstance(event, GhostScatterEndEvent)
+                and self.mode != GhostMode.DEAD
+            ):
+                self.mode = GhostMode.CHASE
         if self.mode == GhostMode.FRIGHTENED and self.pos == view.pacman.pos:
             self.mode = GhostMode.DEAD
             self.sprite = "dead"
