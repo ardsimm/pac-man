@@ -10,6 +10,11 @@ class EventId(Enum):
     # Game events
     GAME_OVER = 200
     GAME_WON = 201
+    SUPER_PACGUM_EATEN = 202
+    GHOST_SCATTER_START = 203
+    GHOST_SCATTER_END = 204
+    GHOST_FRIGHTEN_START = 203
+    GHOST_FRIGHTEN_END = 204
 
     # Navigation events
     NAVIGATE_TO = 300

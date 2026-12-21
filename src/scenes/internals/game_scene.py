@@ -3,7 +3,7 @@ from typing import Callable, List, Optional
 
 import numpy as np
 
-from src.config.config import Config, GameConfig, LevelsConfig
+from src.config.config import Config, DisplayConfig, GameConfig, LevelsConfig
 from src.entities.behaviours.ghost_behaviours import (
     blinky_behaviour,
     clyde_behaviour,
@@ -15,10 +15,15 @@ from src.entities.behaviours.pacman_behaviour import (
 )
 from src.entities.constants import DIRECTION_ANIM
 from src.entities.ghost import Ghost
+from src.entities.ghost_ids import GhostId
 from src.entities.pacman import Pacman
 from src.enums import Direction
-from src.enums.ghost_mode import GhostMode
 from src.event.event import Event
+from src.event.game_event import (
+    GhostFrightenEndEvent,
+    GhostFrightenStartEvent,
+    SuperPacgumEatenEvent,
+)
 from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
@@ -35,9 +40,11 @@ class GameScene(Scene):
     pacman_desired_direction: Optional[Direction] = None
     game_config: GameConfig
     levels_config: LevelsConfig
+    display_config: DisplayConfig
     scores: Scores
     score_store: Store[Scores]
     unsubscribers: List[Callable[[], None]]
+    ghosts_frightened_tick: Optional[int] = None
 
     def __init__(self) -> None:
         super().__init__()
@@ -63,10 +70,18 @@ class GameScene(Scene):
         def scores_update_callback(scores: Scores) -> None:
             self.scores = scores
 
+        display_view = config_store.get_view("display", DisplayConfig)
+
+        def display_update_callback(display: DisplayConfig) -> None:
+            self.display_config = display
+
+        self.display_config = display_view.get()
+
         self.unsubscribers = [
             game_config_view.subscribe(game_update_callback),
             levels_view.subscribe(levels_update_callback),
             self.score_store.subscribe_root(scores_update_callback),
+            display_view.subscribe(display_update_callback)
         ]
 
         maze_provider = MazeProvider.get_instance(
@@ -116,41 +131,51 @@ class GameScene(Scene):
                     y=1,
                     direction=Direction.UP,
                     direction_behaviour=clyde_behaviour,
-                    sprite="clyde",
+                    id=GhostId.CLYDE,
+                    sprite=GhostId.CLYDE.value,
                     animation_index=0,
-                    speed=min(pacman.speed - 1, int(pacman.speed * 0.9)),
-                    mode=GhostMode.CHASE,
+                    speed=min(
+                        pacman.speed - 1,
+                        int(pacman.speed * 0.9)
+                    ),
                 ),
                 Ghost(
                     x=1,
                     y=1,
                     direction=Direction.UP,
                     direction_behaviour=blinky_behaviour,
-                    sprite="blinky",
+                    id=GhostId.BLINKY,
+                    sprite=GhostId.BLINKY.value,
                     animation_index=0,
-                    speed=min(pacman.speed - 1, int(pacman.speed * 0.9)),
-                    mode=GhostMode.CHASE,
-                ),
-                Ghost(
+                    speed=min(
+                        pacman.speed - 1,
+                        int(pacman.speed * 0.9)
+                    ),
+                ), Ghost(
                     x=1,
                     y=maze_dimension[0] * 2 - 1,
                     direction=Direction.UP,
                     direction_behaviour=pinky_behaviour,
-                    sprite="pinky",
+                    id=GhostId.PINKY,
+                    sprite=GhostId.PINKY.value,
                     animation_index=0,
-                    speed=min(pacman.speed - 1, int(pacman.speed * 0.9)),
-                    mode=GhostMode.CHASE,
-                ),
-                Ghost(
+                    speed=min(
+                        pacman.speed - 1,
+                        int(pacman.speed * 0.9)
+                    ),
+                ), Ghost(
                     x=maze_dimension[1] * 2 - 1,
                     y=maze_dimension[0] * 2 - 1,
                     direction=Direction.UP,
                     direction_behaviour=inky_behaviour,
-                    sprite="inky",
+                    id=GhostId.INKY,
+                    sprite=GhostId.INKY.value,
                     animation_index=0,
-                    speed=min(pacman.speed - 1, int(pacman.speed * 0.9)),
-                    mode=GhostMode.CHASE,
-                ),
+                    speed=min(
+                        pacman.speed - 1,
+                        int(pacman.speed * 0.9)
+                    ),
+                )
             ],
             maze=maze_provider.tile_maze,
             pac_gums=pac_gums,
@@ -217,9 +242,29 @@ class GameScene(Scene):
         ]
 
     def update(self, events: List[Event]) -> None:
-        self.view.pacman.update(events, self.view)
+        events = self.view.pacman.update(events, self.view)
+        filtered_events: List[Event] = []
+        for event in events:
+            if isinstance(event, SuperPacgumEatenEvent):
+                filtered_events.append(GhostFrightenStartEvent())
+                self.ghosts_frightened_tick = self.tick_count
+            else:
+                filtered_events.append(event)
+
+        if self.ghosts_frightened_tick:
+            time_since_frightened = (
+                (self.tick_count - self.ghosts_frightened_tick)
+                * self.display_config.frame_time
+            )
+            if (
+                time_since_frightened
+                >= self.game_config.ghost_frightened_duration
+            ):
+                self.ghosts_frightened_tick = None
+                filtered_events.append(GhostFrightenEndEvent())
+
         for ghost in self.view.ghosts:
-            ghost.update(events, self.view)
+            events = ghost.update(filtered_events, self.view)
         self.tick_count += 1
 
     def __del__(self) -> None:

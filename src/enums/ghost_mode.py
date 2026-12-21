@@ -3,5 +3,6 @@ from enum import Enum
 
 class GhostMode(Enum):
     CHASE = 0
-    FRIGHTENED = 1
-    DEAD = 2
+    SCATTER = 1
+    FRIGHTENED = 2
+    DEAD = 3
