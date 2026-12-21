@@ -18,12 +18,15 @@ from src.entities.ghost import Ghost
 from src.entities.ghost_ids import GhostId
 from src.entities.pacman import Pacman
 from src.enums import Direction
+from src.enums.navigation_id import NavigationId
 from src.event.event import Event
 from src.event.game_event import (
     GhostFrightenEndEvent,
     GhostFrightenStartEvent,
+    PacmanDeathEvent,
     SuperPacgumEatenEvent,
 )
+from src.event.navigation_event import NavigationEvent
 from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
@@ -241,13 +244,15 @@ class GameScene(Scene):
             ),
         ]
 
-    def update(self, events: List[Event]) -> None:
+    def update(self, events: List[Event]) -> List[NavigationEvent]:
         events = self.view.pacman.update(events, self.view)
         filtered_events: List[Event] = []
         for event in events:
             if isinstance(event, SuperPacgumEatenEvent):
                 filtered_events.append(GhostFrightenStartEvent())
                 self.ghosts_frightened_tick = self.tick_count
+            elif isinstance(event, PacmanDeathEvent):
+                return [NavigationEvent(navigate_to=NavigationId.GAME_OVER)]
             else:
                 filtered_events.append(event)
 
@@ -266,6 +271,7 @@ class GameScene(Scene):
         for ghost in self.view.ghosts:
             events = ghost.update(filtered_events, self.view)
         self.tick_count += 1
+        return []
 
     def __del__(self) -> None:
         for unsubscriber in self.unsubscribers:

@@ -2,6 +2,7 @@ from typing import Any, Dict, Optional
 
 from src.event.event import Event
 from src.event.event_id import EventId
+from src.scores.score import PlayerScore
 
 
 class GameEvent(Event):
@@ -58,3 +59,8 @@ class GhostFrightenEndEvent(GameEvent):
         payload: Optional[Dict[str, Any]] = None
     ) -> None:
         super().__init__(EventId.GHOST_FRIGHTEN_END, payload)
+
+
+class PacmanDeathEvent(GameEvent):
+    def __init__(self, score: PlayerScore):
+        super().__init__(EventId.PACMAN_DEATH, {"score": score})

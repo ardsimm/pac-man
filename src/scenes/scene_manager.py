@@ -3,6 +3,7 @@ from typing import Optional
 import numpy as np
 
 from src.config.config import Config, KeymapConfig
+from src.enums.navigation_id import NavigationId
 from src.event.event import Event
 from src.event.event_id import EventId
 from src.event.system_event import KeyDownEvent
@@ -85,11 +86,28 @@ class SceneManager:
     def update(self, events: list[Event]) -> None:
         if not len(self.__scene_stack):
             return
-        self.__scene_stack[len(self.__scene_stack) - 1].update(
-            self.map_events(
-                [event for event in events if isinstance(event, KeyDownEvent)]
+        navigation_events = (
+            self.__scene_stack[len(self.__scene_stack) - 1].update(
+                self.map_events(
+                    [event for event in events if isinstance(
+                        event,
+                        KeyDownEvent
+                    )]
+                )
             )
         )
+        next_scene: Optional[SceneType] = None
+        for navigation_event in navigation_events:
+            if navigation_event.navigate_to == NavigationId.MAIN_MENU:
+                next_scene = SceneType.MAIN_MENU_SCENE
+            if navigation_event.navigate_to == NavigationId.GAME:
+                next_scene = SceneType.GAME_SCENE
+            if navigation_event.navigate_to == NavigationId.WIN_SCREEN:
+                next_scene = SceneType.GAME_WON_SCENE
+            if navigation_event.navigate_to == NavigationId.GAME_OVER:
+                next_scene = SceneType.GAME_OVER_SCENE
+        if next_scene:
+            self.stack_scene(next_scene)
 
     def draw(self) -> list[Item]:
         items: list[Item] = []
@@ -108,6 +126,8 @@ class SceneManager:
 
     def stack_scene(self, scene_type: SceneType) -> None:
         scene = self.__scenes[scene_type]
+        if scene in self.__scene_stack:
+            self.__scene_stack.remove(scene)
         if scene.is_fullscreen:
             while len(self.__scene_stack):
                 self.__pop_scene_stack()

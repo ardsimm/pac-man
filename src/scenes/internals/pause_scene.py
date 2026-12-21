@@ -1,6 +1,7 @@
 from typing_extensions import List
 
 from src.event import Event
+from src.event.navigation_event import NavigationEvent
 from src.scenes import Scene
 from src.scenes.view import UIView
 from src.ui import Box, Button
@@ -21,5 +22,5 @@ class PauseScene(Scene):
             )
         ]
 
-    def update(self, events: List[Event]) -> None:
-        pass
+    def update(self, events: List[Event]) -> List[NavigationEvent]:
+        return []

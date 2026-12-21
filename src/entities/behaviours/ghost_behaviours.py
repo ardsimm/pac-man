@@ -118,8 +118,6 @@ def frightened_ghost_behaviour(
     direction = list(directions)[
         randint(a=0, b=len(directions) - 1)
     ] or self.direction
-    if self.id == GhostId.BLINKY:
-        print(f"Picked direction {direction.name} for {self.id.value}")
     return direction
 
 
