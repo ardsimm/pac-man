@@ -126,6 +126,8 @@ class SceneManager:
 
     def stack_scene(self, scene_type: SceneType) -> None:
         scene = self.__scenes[scene_type]
+        if scene in self.__scene_stack:
+            self.__scene_stack.remove(scene)
         if scene.is_fullscreen:
             while len(self.__scene_stack):
                 self.__pop_scene_stack()
