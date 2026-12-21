@@ -28,7 +28,7 @@ def pacman_direction_behaviour(
 
     if self.desired_direction and self.can_reach(
         view, self.desired_direction
-    ):
+    ) and abs(self.x_step) < 0.1 and abs(self.y_step) < 0.1:
         direction = self.desired_direction
         self.desired_direction = None
 
