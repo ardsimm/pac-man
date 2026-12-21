@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import List
 
 from src.event.event import Event
+from src.event.navigation_event import NavigationEvent
 from src.ui import Drawable
 
 
@@ -20,5 +21,5 @@ class Scene(ABC):
         pass
 
     @abstractmethod
-    def update(self, events: List[Event]) -> None:
+    def update(self, events: List[Event]) -> List[NavigationEvent]:
         pass
