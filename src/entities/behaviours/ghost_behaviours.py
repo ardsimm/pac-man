@@ -143,6 +143,9 @@ def basic_ghost_behaviour(
     if self.mode == GhostMode.FRIGHTENED:
         return frightened_ghost_behaviour(self, view)
 
+    elif self.mode == GhostMode.DEAD:
+        target = self.start_pos
+
     path_to_pacman = bfs(
         self,
         target=target,

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
 
 class Ghost(Entity):
+    start_pos: Tuple[int, int]
     mode: GhostMode
     id: GhostId
     last_intersection: Optional[Tuple[int, int]] = None
@@ -65,6 +66,7 @@ class Ghost(Entity):
         self.id = id
         self.mode = mode
         self.turned = False
+        self.start_pos = self.pos
 
     @override
     def update(self, events: List[Event], view: GameView) -> List[Event]:
@@ -81,4 +83,10 @@ class Ghost(Entity):
             elif isinstance(event, GhostFrightenEndEvent):
                 self.mode = GhostMode.CHASE
                 self.sprite = self.id.value
+        if self.mode == GhostMode.FRIGHTENED and self.pos == view.pacman.pos:
+            self.mode = GhostMode.DEAD
+            self.sprite = "dead"
+        if self.mode == GhostMode.DEAD and self.pos == self.start_pos:
+            self.mode = GhostMode.CHASE
+            self.sprite = self.id.value
         return super().update(events, view)
