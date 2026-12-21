@@ -1,12 +1,14 @@
 import asyncio
 import time
-from typing import List
+from typing import Callable, List
 
 from src.backend import Backend
+from src.config.config import Config
 from src.engine.clock import Clock
 from src.event import Event, EventId
 from src.render.renderer import Renderer
 from src.scenes.scene_manager import SceneManager
+from src.store.store import StoreFactory
 
 
 class Engine:
@@ -17,6 +19,8 @@ class Engine:
     scene_manager: SceneManager
     renderer: Renderer
     backend: Backend
+    config: Config
+    unsubscribers: List[Callable[[], None]]
 
     def __init__(
         self,
@@ -25,6 +29,17 @@ class Engine:
         self.scene_manager = SceneManager()
         self.backend = Backend.init("pygame")
         self.renderer = Renderer(self.backend)
+
+        config_store = StoreFactory.get_instance(Config)
+
+        def config_update_callback(config: Config) -> None:
+            self.config = config
+
+        self.unsubscribers = [
+            config_store.subscribe_root(config_update_callback)
+        ]
+
+        self.config = config_store.get()
 
     def tick(self, events: List[Event]) -> None:
         self.scene_manager.update(events)

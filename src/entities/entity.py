@@ -25,7 +25,7 @@ class Entity(ABC):
     x_step: float = 0.0
     y_step: float = 0.0
 
-    def update(self, events: List[Event], view: GameView) -> None:
+    def update(self, events: List[Event], view: GameView) -> List[Event]:
         direction = self.direction_behaviour(self, view, events)
 
         deltas = DIRECTION_DELTA_MAP[direction]
@@ -33,7 +33,7 @@ class Entity(ABC):
         self.direction = direction
 
         if not self.can_reach(view, self.direction):
-            return
+            return events
 
         self.x_step += deltas[0] * (self.speed / 100)
         self.y_step += deltas[1] * (self.speed / 100)
@@ -49,6 +49,8 @@ class Entity(ABC):
         if abs(self.y_step) >= 1.0:
             self.y += int(self.y_step)
             self.y_step = 0.0
+
+        return events
 
     def can_reach(self, view: GameView, direction: Direction) -> bool:
         maze_h, maze_w = view.maze.shape

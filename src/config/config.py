@@ -29,6 +29,11 @@ class DisplayConfig(BaseModel):
     height: int = Field(default=800)
     fullscreen: bool = Field(default=False)
     scale_mode: ScaleMode = Field(default=ScaleMode.fit)
+    frame_rate: int = Field(default=60, gt=29, lt=241)
+
+    @property
+    def frame_time(self) -> float:
+        return 1_000 / self.frame_rate
 
 
 class Level(BaseModel):
@@ -51,6 +56,7 @@ class GameConfig(BaseModel):
     points_per_ghost: int = Field(default=200)
     pacman_speed: int = Field(default=10)
     pacman_corner_cutoff_range: float = Field(default=0.2, gt=0, lt=1)
+    ghost_frightened_duration: int = Field(default=5000, gt=1000, lt=42000)
 
 
 class Config(BaseModel):

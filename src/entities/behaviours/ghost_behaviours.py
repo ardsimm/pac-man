@@ -1,6 +1,7 @@
 from collections import deque
 from math import sqrt
-from typing import Dict, List, Tuple, cast
+from random import randint
+from typing import Dict, List, Optional, Tuple, cast
 
 from src.entities.constants import (
     DELTA_DIRECTION_MAP,
@@ -8,14 +9,17 @@ from src.entities.constants import (
     REVERSED_DIRECTIONS,
 )
 from src.entities.entity import Entity
+from src.entities.ghost import Ghost
+from src.entities.ghost_ids import GhostId
 from src.enums.direction import Direction
+from src.enums.ghost_mode import GhostMode
 from src.event import Event
 from src.maze.maze_provider import CORRIDOR
 from src.scenes.view.game_view import GameView
 
 
 def _get_maze_tile_neighbours(
-    view: GameView, current: Tuple[int, int]
+    view: GameView, current: Tuple[int, int], self: Optional[Entity] = None
 ) -> List[Tuple[int, int]]:
     DIRECTIONS: List[Tuple[int, int]] = [(0, -1), (1, 0), (0, 1), (-1, 0)]
     x, y = current
@@ -26,7 +30,11 @@ def _get_maze_tile_neighbours(
         nx, ny = x + dx, y + dy
         if not (0 <= nx < maze_w and 0 <= ny < maze_h):
             continue
-        if view.maze[ny, nx] == CORRIDOR:
+        if view.maze[ny, nx] == CORRIDOR and not any(
+            ghost is not self
+            and nx == ghost.x and ny == ghost.y
+            for ghost in view.ghosts
+        ):
             neighbours.append((nx, ny))
     return neighbours
 
@@ -43,7 +51,7 @@ def bfs(
         current = queue.popleft()
         if current == target:
             break
-        for neighbour in _get_maze_tile_neighbours(view, current):
+        for neighbour in _get_maze_tile_neighbours(view, current, ghost):
             if neighbour in visited:
                 continue
             visited.add(neighbour)
@@ -79,13 +87,61 @@ def _is_intersection(
     )
 
 
+def frightened_ghost_behaviour(
+    self: Entity,
+    view: GameView
+) -> Direction:
+    self = cast(Ghost, self)
+    if (
+        not _is_intersection(self, view)
+        or self.pos == self.last_intersection
+    ):
+        return self.direction
+    self.last_intersection = self.pos
+    neighbours = _get_maze_tile_neighbours(
+        self=self,
+        current=self.pos,
+        view=view
+    )
+    directions = {
+        DELTA_DIRECTION_MAP[(
+            neighbour[0] - self.x,
+            neighbour[1] - self.y
+        )]
+        for neighbour in neighbours
+    } - {REVERSED_DIRECTIONS[self.direction]}
+    if not len(directions):
+        if self.can_reach(view=view, direction=self.direction):
+            return self.direction
+        else:
+            return REVERSED_DIRECTIONS[self.direction]
+    direction = list(directions)[
+        randint(a=0, b=len(directions) - 1)
+    ] or self.direction
+    if self.id == GhostId.BLINKY:
+        print(f"Picked direction {direction.name} for {self.id.value}")
+    return direction
+
+
 def basic_ghost_behaviour(
     self: Entity,
     view: GameView,
     target: Tuple[int, int]
 ) -> Direction:
+    self = cast(Ghost, self)
+    if (
+        self.force_turn_around
+        and self.can_reach(view=view, direction=REVERSED_DIRECTIONS[
+            self.direction
+        ])
+    ):
+        self.force_turn_around = False
+        return REVERSED_DIRECTIONS[self.direction]
     if not _is_intersection(self, view):
         return self.direction
+
+    if self.mode == GhostMode.FRIGHTENED:
+        return frightened_ghost_behaviour(self, view)
 
     path_to_pacman = bfs(
         self,
@@ -169,7 +225,7 @@ def inky_behaviour(
     blinky = next(
         ghost
         for ghost in view.ghosts
-        if ghost.sprite == "inky"
+        if ghost.id == GhostId.BLINKY
     )
     dist_to_blinky = (
         pacman_projected_pos[0] - blinky.pos[0],
