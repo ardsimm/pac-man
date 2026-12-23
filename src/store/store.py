@@ -11,7 +11,7 @@ from typing import (
     cast,
 )
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from src.store.store_exceptions import (
     StoreIntitializationError,
@@ -97,6 +97,12 @@ class Store(Generic[R]):
                 raise StoreSerializationError(
                     f"Failed to load stored object: {e}"
                 ) from e
+            except ValidationError as e:
+                raise StoreIntitializationError(
+                    f"Failed to intialize {
+                        model.__class__.__name__
+                    } store: {e}"
+                )
         self._root = initial
         self._subs = {}
         self._root_subs = []
@@ -118,6 +124,9 @@ class Store(Generic[R]):
 
     def select(self, view: View[R, S]) -> S:
         return view.get()
+
+    def select_root(self) -> R:
+        return self._root.model_copy(deep=True)
 
     def subscribe(
         self, view: View[R, S], callback: Callable[[S], None]

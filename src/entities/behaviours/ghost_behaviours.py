@@ -1,21 +1,26 @@
+from __future__ import annotations
+
 from collections import deque
 from math import sqrt
 from random import randint
-from typing import Dict, List, Optional, Tuple, cast
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple, cast
 
 from src.entities.constants import (
     DELTA_DIRECTION_MAP,
     DIRECTION_DELTA_MAP,
     REVERSED_DIRECTIONS,
 )
-from src.entities.entity import Entity
+from src.maze.maze_provider import CORRIDOR
+
+if TYPE_CHECKING:
+    from src.entities.entity import Entity
+    from src.event import Event
+    from src.scenes.view.game_view import GameView
+
 from src.entities.ghost import Ghost
 from src.entities.ghost_ids import GhostId
 from src.enums.direction import Direction
 from src.enums.ghost_mode import GhostMode
-from src.event import Event
-from src.maze.maze_provider import CORRIDOR
-from src.scenes.view.game_view import GameView
 
 
 def _get_maze_tile_neighbours(

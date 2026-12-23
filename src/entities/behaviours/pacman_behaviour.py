@@ -1,10 +1,14 @@
-from typing import List, cast
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, List, cast
 
 from src.entities.entity import Entity
 from src.entities.pacman import Pacman
 from src.enums import Direction
 from src.event import Event, EventId
-from src.scenes.view.game_view import GameView
+
+if TYPE_CHECKING:
+    from src.scenes.view.game_view import GameView
 
 
 def pacman_direction_behaviour(
