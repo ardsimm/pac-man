@@ -22,6 +22,7 @@ class KeymapConfig(BaseModel):
     )
     pause: List[str] = Field(default=[KeyName.SPACE.value])
     menu: List[str] = Field(default=[KeyName.ESCAPE.value])
+    debug_next_level: List[str] = Field(default=[KeyName.N.value])
 
 
 class DisplayConfig(BaseModel):
@@ -37,6 +38,8 @@ class DisplayConfig(BaseModel):
 
 
 _LEVEL_DEFAULT_NAME = "__DEFAULT_NAME__"
+
+
 class Level(BaseModel):
     name: str = Field(min_length=2, default=_LEVEL_DEFAULT_NAME)
     seed: str = Field(min_length=1, default="42")
@@ -46,20 +49,22 @@ class Level(BaseModel):
     super_pacgums: int = Field(default=8)
 
 
-
 class LevelsConfig(BaseModel):
-    levels: List[Level] = Field(default=[
-        Level(seed='1'),
-        Level(seed='2', width = 10),
-        Level(seed='3', height=10),
-        Level(seed='4', width=12, height=12),
-        Level(seed='5', width=8, height=8),
-    ])
+    levels: List[Level] = Field(
+        default=[
+            Level(seed="1"),
+            Level(seed="2", width=10),
+            Level(seed="3", height=10),
+            Level(seed="4", width=12, height=12),
+            Level(seed="5", width=8, height=8),
+        ]
+    )
 
-    def model_post_init(self, *kargs, **kwargs) -> None:
+    def model_post_init(self, levels: List[Level]) -> None:
         for i, level in enumerate(self.levels):
             if level.name == _LEVEL_DEFAULT_NAME:
                 level.name = f"Level {i + 1}"
+
 
 class GameConfig(BaseModel):
     lives: int = Field(default=3)

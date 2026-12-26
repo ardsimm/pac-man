@@ -81,19 +81,20 @@ class SceneManager:
                         mapped_events.append(UserEvent(EventId.PAUSE))
                     if event.keyname.value in self.keymap.menu:
                         mapped_events.append(UserEvent(EventId.MENU))
+                    if event.keyname.value in self.keymap.debug_next_level:
+                        mapped_events.append(
+                            UserEvent(EventId.DEBUG_NEXT_LEVEL)
+                        )
         return mapped_events
 
     def update(self, events: list[Event]) -> None:
         if not len(self.__scene_stack):
             return
-        navigation_events = (
-            self.__scene_stack[len(self.__scene_stack) - 1].update(
-                self.map_events(
-                    [event for event in events if isinstance(
-                        event,
-                        KeyDownEvent
-                    )]
-                )
+        navigation_events = self.__scene_stack[
+            len(self.__scene_stack) - 1
+        ].update(
+            self.map_events(
+                [event for event in events if isinstance(event, KeyDownEvent)]
             )
         )
         next_scene: Optional[SceneType] = None

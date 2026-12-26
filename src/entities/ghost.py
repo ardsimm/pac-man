@@ -42,11 +42,8 @@ class Ghost(Entity):
         direction: Direction,
         sprite: str,
         animation_index: int,
-        direction_behaviour: Callable[[
-                Entity,
-                GameView,
-                List[Event]],
-            Direction
+        direction_behaviour: Callable[
+            [Entity, GameView, List[Event]], Direction
         ],
         speed: int,
         id: GhostId,

@@ -1,8 +1,8 @@
 import numpy as np
 import numpy.typing as npt
-
 from mazegenerator import MazeGenerator
 from typing_extensions import Optional
+
 from src.enums import Direction as Dir
 
 CORRIDOR = 16
@@ -22,6 +22,9 @@ class MazeProvider:
     @classmethod
     def get_instance(cls, size: tuple[int, int]) -> "MazeProvider":
         if cls.instance is None:
+            cls.instance = MazeProvider(size)
+        if cls.instance.size[1] != size[0] or cls.instance.size[0] != size[1]:
+            print("Resetting maze provider")
             cls.instance = MazeProvider(size)
         return cls.instance
 

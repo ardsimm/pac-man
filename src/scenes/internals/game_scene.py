@@ -1,28 +1,12 @@
-import hashlib
-from typing import Any, Callable, List, Optional, Tuple
-
-import numpy as np
-from numpy._core import ndarray
+from typing import Callable, List, Optional
 
 from src.config.config import Config, DisplayConfig, GameConfig, LevelsConfig
-from src.entities.behaviours.ghost_behaviours import (
-    blinky_behaviour,
-    clyde_behaviour,
-    inky_behaviour,
-    pinky_behaviour,
-)
-from src.entities.behaviours.pacman_behaviour import (
-    pacman_direction_behaviour,
-)
 from src.entities.constants import DIRECTION_ANIM
-from src.entities.ghost import Ghost
-from src.entities.ghost_ids import GhostId
-from src.entities.pacman import Pacman
 from src.enums import Direction
 from src.enums.ghost_mode import GhostMode
 from src.enums.navigation_id import NavigationId
-from src.event import game_event
 from src.event.event import Event
+from src.event.event_id import EventId
 from src.event.game_event import (
     GhostFrightenEndEvent,
     GhostFrightenStartEvent,
@@ -32,11 +16,10 @@ from src.event.game_event import (
     SuperPacgumEatenEvent,
 )
 from src.event.navigation_event import NavigationEvent
-from src.maze.maze_provider import CORRIDOR, MazeProvider
 from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
-from src.scores.score import PlayerScore, Scores
-from src.store import Store, StoreFactory
+from src.scores.score import Scores
+from src.store import StoreFactory
 from src.ui import Drawable, Maze
 from src.ui.base import Sprite
 
@@ -48,6 +31,7 @@ class GameScene(Scene):
     pacman_desired_direction: Optional[Direction] = None
     game_config: GameConfig
     display_config: DisplayConfig
+    levels_config: LevelsConfig
     scores: Scores
     unsubscribers: List[Callable[[], None]]
     ghosts_frightened_tick: Optional[int] = None
@@ -56,8 +40,8 @@ class GameScene(Scene):
 
     def _subscribe_config(self) -> None:
         config_store = StoreFactory.get_instance(Config)
-        game_view = config_store.get_view("game", GameConfig)
-        self.game_config = game_view.get()
+        self.game_view = config_store.get_view("game", GameConfig)
+        self.game_config = self.game_view.get()
 
         def game_update_callback(game: GameConfig) -> None:
             self.game_config = game
@@ -69,9 +53,17 @@ class GameScene(Scene):
         def display_update_callback(display: DisplayConfig) -> None:
             self.display_config = display
 
+        levels_view = config_store.get_view("levels", LevelsConfig)
+
+        self.levels_config = levels_view.get()
+
+        def levels_update_callback(levels: LevelsConfig) -> None:
+            self.levels_config = levels
+
         self.unsubscribers = [
-            game_view.subscribe(game_update_callback),
-            display_view.subscribe(display_update_callback)
+            self.game_view.subscribe(game_update_callback),
+            display_view.subscribe(display_update_callback),
+            levels_view.subscribe(levels_update_callback),
         ]
 
     def __init__(self) -> None:
@@ -81,8 +73,16 @@ class GameScene(Scene):
         self._subscribe_config()
         self.view = GameView()
 
-
     def update(self, events: List[Event]) -> List[NavigationEvent]:
+        for event in events:
+            if event.event_id == EventId.DEBUG_NEXT_LEVEL:
+                print("Debug next level !")
+                self.game_config.current_level += 1
+                self.game_config.current_level %= len(
+                    self.levels_config.levels
+                )
+                self.game_view.set(self.game_config)
+
         events = self.view.pacman.update(events, self.view)
         filtered_events: List[Event] = []
         for event in events:
@@ -98,9 +98,8 @@ class GameScene(Scene):
 
         if self.ghosts_frightened_tick:
             time_since_frightened = (
-                (self.tick_count - self.ghosts_frightened_tick)
-                * self.display_config.frame_time
-            )
+                self.tick_count - self.ghosts_frightened_tick
+            ) * self.display_config.frame_time
             if (
                 time_since_frightened
                 >= self.game_config.ghost_frightened_duration
@@ -111,25 +110,17 @@ class GameScene(Scene):
                 self.last_cycle_change_tick = self.tick_count
 
         time_since_cycle_change = (
-            (self.tick_count - self.last_cycle_change_tick)
-            * self.display_config.frame_time
-        )
+            self.tick_count - self.last_cycle_change_tick
+        ) * self.display_config.frame_time
 
-        if (
-            self.current_cycle == GhostMode.CHASE
-            and (
-                time_since_cycle_change
-                >= self.game_config.chase_cycle_duration)
+        if self.current_cycle == GhostMode.CHASE and (
+            time_since_cycle_change >= self.game_config.chase_cycle_duration
         ):
             self.last_cycle_change_tick = self.tick_count
             filtered_events.append(GhostScatterStartEvent())
             self.current_cycle = GhostMode.SCATTER
-        elif (
-            self.current_cycle == GhostMode.SCATTER
-            and (
-                time_since_cycle_change
-                >= self.game_config.scatter_cycle_duration
-            )
+        elif self.current_cycle == GhostMode.SCATTER and (
+            time_since_cycle_change >= self.game_config.scatter_cycle_duration
         ):
             self.last_cycle_change_tick = self.tick_count
             filtered_events.append(GhostScatterEndEvent())
@@ -140,13 +131,12 @@ class GameScene(Scene):
         self.tick_count += 1
         return []
 
-
     def draw(self) -> List[Drawable]:
         return [
             Maze(
                 0,
                 0,
-                self.view.maze,
+                self.view.maze_provider.tile_maze,
                 self.view.pac_gums,
                 self.view.super_pac_gums,
             ),

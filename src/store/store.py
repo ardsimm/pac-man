@@ -98,11 +98,9 @@ class Store(Generic[R]):
                     f"Failed to load stored object: {e}"
                 ) from e
             except ValidationError as e:
-                raise StoreIntitializationError(
-                    f"Failed to intialize {
+                raise StoreIntitializationError(f"Failed to intialize {
                         model.__class__.__name__
-                    } store: {e}"
-                )
+                    } store: {e}")
         self._root = initial
         self._subs = {}
         self._root_subs = []

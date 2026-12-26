@@ -28,9 +28,10 @@ class Pacman(Entity):
             view.current_score.super_pacgmums_eaten += 1
             view.super_pac_gums[self.y, self.x] = 0
             events.append(SuperPacgumEatenEvent())
-        if any(self.pos == ghost.pos and ghost.mode not in [
-            GhostMode.FRIGHTENED,
-            GhostMode.DEAD
-        ] for ghost in view.ghosts):
+        if any(
+            self.pos == ghost.pos
+            and ghost.mode not in [GhostMode.FRIGHTENED, GhostMode.DEAD]
+            for ghost in view.ghosts
+        ):
             events.append(PacmanDeathEvent(view.current_score))
         return events

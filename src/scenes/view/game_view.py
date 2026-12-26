@@ -27,8 +27,7 @@ class GameView(View):
     ghosts: List[Ghost]
     pac_gums: npt.NDArray[np.uint8]
     super_pac_gums: npt.NDArray[np.uint8]
-    _maze_provider: MazeProvider
-    maze: npt.NDArray[np.uint8]
+    maze_provider: MazeProvider
     game_config: GameConfig
     levels_config: LevelsConfig
     current_score: PlayerScore
@@ -46,10 +45,16 @@ class GameView(View):
         levels_view = config_store.get_view("levels", LevelsConfig)
 
         self.game_config = game_view.get()
+
         def game_update_callback(game: GameConfig) -> None:
+            old = self.game_config.model_copy(deep=True)
             self.game_config = game
+            if old.current_level != self.game_config.current_level:
+                self._generate_maze()
+                self._init_entities()
 
         self.levels_config = levels_view.get()
+
         def levels_update_callback(levels: LevelsConfig) -> None:
             self.levels_config = levels
 
@@ -59,20 +64,26 @@ class GameView(View):
         ]
 
     def _generate_maze(self) -> None:
-        self._maze_provider = MazeProvider.get_instance(size=(
-            self.levels_config.levels[self.game_config.current_level].width,
-            self.levels_config.levels[self.game_config.current_level].height,
-        ))
+        self.maze_provider = MazeProvider.get_instance(
+            size=(
+                self.levels_config.levels[
+                    self.game_config.current_level
+                ].width,
+                self.levels_config.levels[
+                    self.game_config.current_level
+                ].height,
+            )
+        )
 
-        self._maze_provider.generate(hash(self.levels_config.levels[
-            self.game_config.current_level
-        ].seed))
+        self.maze_provider.generate(
+            hash(
+                self.levels_config.levels[self.game_config.current_level].seed
+            )
+        )
 
         self.pac_gums = np.array(
-            self._maze_provider.tile_maze == CORRIDOR
-        ).astype(
-            np.uint8
-        )
+            self.maze_provider.tile_maze == CORRIDOR
+        ).astype(np.uint8)
         self.super_pac_gums = np.zeros_like(self.pac_gums)
 
         seed = hashlib.sha256(
@@ -84,9 +95,12 @@ class GameView(View):
 
         pos = np.argwhere(self.pac_gums == 1)
 
-        nb_super = min(self.levels_config.levels[
-            self.game_config.current_level
-        ].super_pacgums, len(pos))
+        nb_super = min(
+            self.levels_config.levels[
+                self.game_config.current_level
+            ].super_pacgums,
+            len(pos),
+        )
         choice = rng.choice(pos, size=nb_super, replace=False)
 
         if nb_super > 0:
@@ -94,10 +108,21 @@ class GameView(View):
             self.super_pac_gums[r, c] = 1
             self.pac_gums[r, c] = 0
 
-        self.maze = self._maze_provider.tile_maze
+        print(
+            (
+                self.levels_config.levels[
+                    self.game_config.current_level
+                ].width,
+                self.levels_config.levels[
+                    self.game_config.current_level
+                ].width,
+            ),
+            self.maze_provider.size,
+            self.maze_provider.tile_maze.shape,
+        )
 
     def _init_entities(self) -> None:
-        maze_dimension = self._maze_provider.size
+        maze_dimension = self.maze_provider.size
         self.pacman = Pacman(
             x=maze_dimension[1] - (1 if not maze_dimension[1] % 2 else 0),
             y=maze_dimension[0],
@@ -107,7 +132,7 @@ class GameView(View):
             animation_index=0,
             speed=self.game_config.pacman_speed,
         )
-        self. ghosts=[
+        self.ghosts = [
             Ghost(
                 x=maze_dimension[1] * 2 - 1,
                 y=1,
@@ -117,10 +142,7 @@ class GameView(View):
                 id=GhostId.CLYDE,
                 sprite=GhostId.CLYDE.value,
                 animation_index=0,
-                speed=min(
-                    self.pacman.speed - 1,
-                    int(self.pacman.speed * 0.9)
-                ),
+                speed=min(self.pacman.speed - 1, int(self.pacman.speed * 0.9)),
             ),
             Ghost(
                 x=1,
@@ -131,11 +153,9 @@ class GameView(View):
                 id=GhostId.BLINKY,
                 sprite=GhostId.BLINKY.value,
                 animation_index=0,
-                speed=min(
-                    self.pacman.speed - 1,
-                    int(self.pacman.speed * 0.9)
-                ),
-            ), Ghost(
+                speed=min(self.pacman.speed - 1, int(self.pacman.speed * 0.9)),
+            ),
+            Ghost(
                 x=1,
                 y=maze_dimension[0] * 2 - 1,
                 corner=(0, 1),
@@ -144,11 +164,9 @@ class GameView(View):
                 id=GhostId.PINKY,
                 sprite=GhostId.PINKY.value,
                 animation_index=0,
-                speed=min(
-                    self.pacman.speed - 1,
-                    int(self.pacman.speed * 0.9)
-                ),
-            ), Ghost(
+                speed=min(self.pacman.speed - 1, int(self.pacman.speed * 0.9)),
+            ),
+            Ghost(
                 x=maze_dimension[1] * 2 - 1,
                 y=maze_dimension[0] * 2 - 1,
                 corner=(1, 1),
@@ -157,13 +175,9 @@ class GameView(View):
                 id=GhostId.INKY,
                 sprite=GhostId.INKY.value,
                 animation_index=0,
-                speed=min(
-                    self.pacman.speed - 1,
-                    int(self.pacman.speed * 0.9)
-                ),
-            )
+                speed=min(self.pacman.speed - 1, int(self.pacman.speed * 0.9)),
+            ),
         ]
-
 
     def __del__(self) -> None:
         for unsubscriber in self.unsubscribers:

@@ -55,7 +55,7 @@ class Entity(ABC):
         return events
 
     def can_reach(self, view: GameView, direction: Direction) -> bool:
-        maze_h, maze_w = view.maze.shape
+        maze_h, maze_w = view.maze_provider.tile_maze.shape
 
         dx, dy = DIRECTION_DELTA_MAP[direction]
 
@@ -63,8 +63,7 @@ class Entity(ABC):
         target_y = self.y + dy
 
         collision_check = self.sprite == "pacman" or not any(
-            ghost.x == target_x
-            and ghost.y == target_y
+            ghost.x == target_x and ghost.y == target_y
             for ghost in view.ghosts
             if ghost is not self
         )
@@ -75,7 +74,7 @@ class Entity(ABC):
             and target_y >= 0
             and target_x < maze_w
             and target_y < maze_h
-            and view.maze[target_y, target_x] == CORRIDOR
+            and view.maze_provider.tile_maze[target_y, target_x] == CORRIDOR
         )
 
     @property
