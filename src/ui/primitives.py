@@ -1,7 +1,10 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Callable, Sequence
 
 import numpy as np
 import numpy.typing as npt
+
+from src.ui.layout.elements import Element, TextSrc, Visible
 
 from .box import Box
 from .states import ComponentState
@@ -12,14 +15,24 @@ PACGUM = CORRIDOR + 1
 SUPER_PACGUM = CORRIDOR + 2
 
 
-@dataclass
+def text_of(src: TextSrc) -> str:
+    return src() if callable(src) else src
+
+
+@dataclass(eq=False)
 class Button:
-    label: str
-    box: Box
-    text_size: int
-    text_color: Color
-    state: ComponentState = ComponentState.NORMAL
+    text: TextSrc
+    w: float
+    h: float
+    text_color: Color = (255, 255, 255, 0)
+    on_click: Callable[[], None] | None = None
+    on_hover: Callable[[], None] | None = None
+    text_size: int = 3
     texture: str = "ui/button"
+    visible: Visible = True
+    state: ComponentState = ComponentState.NORMAL
+    box: Box = field(default_factory=Box)
+    children: Sequence[Element] = ()
 
     def items(self) -> list[Item]:
         return [
@@ -31,29 +44,45 @@ class Button:
                 self.box.width,
                 self.state,
             ),
-            Text(self.label, self.text_size, self.text_color, self.box),
+            Text(text_of(self.text), self.text_size, self.text_color, self.box),
         ]
+
+    def measure(self) -> tuple[float, float]:
+        return self.w, self.h
+
+    def place(self, x: float, y: float, w: float, h: float) -> None:
+        self.box = Box(x, y, w, h)
 
 
 @dataclass
 class Label:
-    text: str
-    box: Box
+    text: TextSrc
+    w: float
+    h: float
     text_size: int
     text_color: Color
+    text_anchor: Anchor = Anchor.CENTER
+    visible: Visible = True
     state: ComponentState = ComponentState.NORMAL
-    anchor: Anchor = Anchor.CENTER
+    box: Box = field(default_factory=Box)
+    children: Sequence[Element] = ()
 
     def items(self) -> list[Item]:
         return [
             Text(
-                self.text,
+                text_of(self.text),
                 self.text_size,
                 self.text_color,
                 self.box,
-                self.anchor,
+                self.text_anchor,
             )
         ]
+
+    def measure(self) -> tuple[float, float]:
+        return self.w, self.h
+
+    def place(self, x: float, y: float, w: float, h: float) -> None:
+        self.box = Box(x, y, w, h)
 
 
 @dataclass

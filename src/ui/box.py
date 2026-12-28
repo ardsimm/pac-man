@@ -5,8 +5,8 @@ from dataclasses import dataclass
 class Box:
     x: float = 0
     y: float = 0
-    width: int = 0
-    height: int = 0
+    width: float = 0
+    height: float = 0
 
     def contain(self, pos: tuple[float, float]) -> bool:
         return (
