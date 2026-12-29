@@ -10,9 +10,7 @@ class GameEvent(Event):
     payload: Dict[str, Any]
 
     def __init__(
-        self,
-        event_id: EventId,
-        payload: Optional[Dict[str, Any]] = None
+        self, event_id: EventId, payload: Optional[Dict[str, Any]] = None
     ):
         if payload is None:
             payload = {}
@@ -27,37 +25,25 @@ class SuperPacgumEatenEvent(GameEvent):
 
 class GhostScatterStartEvent(GameEvent):
 
-    def __init__(
-        self,
-        payload: Optional[Dict[str, Any]] = None
-    ) -> None:
+    def __init__(self, payload: Optional[Dict[str, Any]] = None) -> None:
         super().__init__(EventId.GHOST_SCATTER_START, payload)
 
 
 class GhostScatterEndEvent(GameEvent):
 
-    def __init__(
-        self,
-        payload: Optional[Dict[str, Any]] = None
-    ) -> None:
+    def __init__(self, payload: Optional[Dict[str, Any]] = None) -> None:
         super().__init__(EventId.GHOST_SCATTER_END, payload)
 
 
 class GhostFrightenStartEvent(GameEvent):
 
-    def __init__(
-        self,
-        payload: Optional[Dict[str, Any]] = None
-    ) -> None:
+    def __init__(self, payload: Optional[Dict[str, Any]] = None) -> None:
         super().__init__(EventId.GHOST_FRIGHTEN_START, payload)
 
 
 class GhostFrightenEndEvent(GameEvent):
 
-    def __init__(
-        self,
-        payload: Optional[Dict[str, Any]] = None
-    ) -> None:
+    def __init__(self, payload: Optional[Dict[str, Any]] = None) -> None:
         super().__init__(EventId.GHOST_FRIGHTEN_END, payload)
 
 

@@ -27,3 +27,4 @@ class EventId(Enum):
     MOVE_LEFT = 403
     PAUSE = 404
     MENU = 405
+    DEBUG_NEXT_LEVEL = 406

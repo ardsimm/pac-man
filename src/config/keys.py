@@ -12,3 +12,4 @@ class KeyName(StrEnum):
     A = "a"
     S = "s"
     D = "d"
+    N = "n"

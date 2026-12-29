@@ -15,10 +15,11 @@ class PlayerScore(BaseModel):
 
     @property
     def score(self) -> int:
-        game_config = StoreFactory.get_instance(model=Config).get_view(
-            "game",
-            GameConfig
-        ).get()
+        game_config = (
+            StoreFactory.get_instance(model=Config)
+            .get_view("game", GameConfig)
+            .get()
+        )
 
         return (
             self.ghosts_eaten * game_config.points_per_ghost

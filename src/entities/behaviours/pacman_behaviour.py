@@ -1,10 +1,14 @@
-from typing import List, cast
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, List, cast
 
 from src.entities.entity import Entity
 from src.entities.pacman import Pacman
 from src.enums import Direction
 from src.event import Event, EventId
-from src.scenes.view.game_view import GameView
+
+if TYPE_CHECKING:
+    from src.scenes.view.game_view import GameView
 
 
 def pacman_direction_behaviour(
@@ -26,9 +30,12 @@ def pacman_direction_behaviour(
     if self.desired_direction == self.direction:
         self.desired_direction = None
 
-    if self.desired_direction and self.can_reach(
-        view, self.desired_direction
-    ) and abs(self.x_step) < 0.1 and abs(self.y_step) < 0.1:
+    if (
+        self.desired_direction
+        and self.can_reach(view, self.desired_direction)
+        and abs(self.x_step) < 0.1
+        and abs(self.y_step) < 0.1
+    ):
         direction = self.desired_direction
         self.desired_direction = None
 

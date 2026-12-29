@@ -12,7 +12,7 @@ class NavigationEvent(Event):
     def __init__(
         self,
         navigate_to: NavigationId,
-        event_id: EventId = EventId.NAVIGATE_TO
+        event_id: EventId = EventId.NAVIGATE_TO,
     ):
         super().__init__(event_id)
         self.navigate_to = navigate_to

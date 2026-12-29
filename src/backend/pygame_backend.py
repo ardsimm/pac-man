@@ -35,6 +35,7 @@ class PyGameBackend(Backend):
             "a": KeyName.A,
             "s": KeyName.S,
             "d": KeyName.D,
+            "n": KeyName.N,
         }
         config_store = StoreFactory.get_instance(Config)
         display_view = config_store.get_view("display", DisplayConfig)
