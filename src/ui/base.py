@@ -36,7 +36,7 @@ class Rect:
 @dataclass(frozen=True)
 class Text:
     label: str
-    font_size: int
+    font_size: float
     color: Color
     box: Box
     anchor: Anchor = Anchor.CENTER
