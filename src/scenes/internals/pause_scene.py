@@ -4,8 +4,7 @@ from src.event import Event
 from src.event.navigation_event import NavigationEvent
 from src.scenes import Scene
 from src.scenes.view import UIView
-from src.ui import Box, Button
-from src.ui.drawable import Drawable
+from src.ui import Box, Button, Drawable
 
 
 class PauseScene(Scene):
@@ -16,9 +15,9 @@ class PauseScene(Scene):
         return [
             Button(
                 "Pause",
-                Box(x=17, y=22.5, width=16, height=5),
-                3,
-                (255, 255, 255, 255),
+                w=16,
+                h=5,
+                box=Box(x=17, y=22.5, width=16, height=5),
             )
         ]
 

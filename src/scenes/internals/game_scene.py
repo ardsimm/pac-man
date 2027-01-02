@@ -36,8 +36,19 @@ from src.scenes.scene import Scene
 from src.scenes.view.game_view import GameView
 from src.scores.score import PlayerScore, Scores
 from src.store import Store, StoreFactory
-from src.ui import Drawable, Maze
+from src.ui import (
+    Align,
+    Column,
+    Drawable,
+    Label,
+    Maze,
+    Row,
+    Screen,
+    Spacer,
+)
 from src.ui.base import Sprite
+
+GRID = (50, 50)
 
 
 class GameScene(Scene):
@@ -197,61 +208,49 @@ class GameScene(Scene):
             game_config=self.game_config,
         )
         self.view.init()
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        rows, cols = self.view.maze.shape
+        self.board = Spacer(cols, rows)
+        tree = Column(
+            Row(
+                Label(
+                    lambda: f"GUMS {int(self.view.pac_gums.sum())}",
+                    w=14,
+                    h=2,
+                    text_size=1.5,
+                ),
+            ),
+            self.board,
+        )
+        self.ui = Screen({Align.CENTER: tree}, margin=0)
+
+    def _sprite(self, entity: Pacman | Ghost) -> Sprite:
+        board = self.board.box
+        return Sprite(
+            f"{entity.sprite}/{DIRECTION_ANIM[entity.direction]}",
+            board.x + entity.x + entity.x_step,
+            board.y + entity.y + entity.y_step,
+            1,
+            1,
+            entity.animation_index // 25,
+        )
 
     def draw(self) -> List[Drawable]:
+        self.ui.layout(GRID)
+        board = self.board.box
         return [
+            self.ui,
             Maze(
-                0,
-                0,
+                board.x,
+                board.y,
                 self.view.maze,
                 self.view.pac_gums,
                 self.view.super_pac_gums,
             ),
-            Sprite(
-                f"{self.view.pacman.sprite}/"
-                f"{DIRECTION_ANIM[self.view.pacman.direction]}",
-                self.view.pacman.x + self.view.pacman.x_step,
-                self.view.pacman.y + self.view.pacman.y_step,
-                1,
-                1,
-                self.view.pacman.animation_index // 25,
-            ),
-            Sprite(
-                f"{self.view.ghosts[0].sprite}/"
-                f"{DIRECTION_ANIM[self.view.ghosts[0].direction]}",
-                self.view.ghosts[0].x + self.view.ghosts[0].x_step,
-                self.view.ghosts[0].y + self.view.ghosts[0].y_step,
-                1,
-                1,
-                self.view.ghosts[0].animation_index // 25,
-            ),
-            Sprite(
-                f"{self.view.ghosts[1].sprite}/"
-                f"{DIRECTION_ANIM[self.view.ghosts[1].direction]}",
-                self.view.ghosts[1].x + self.view.ghosts[1].x_step,
-                self.view.ghosts[1].y + self.view.ghosts[1].y_step,
-                1,
-                1,
-                self.view.ghosts[1].animation_index // 25,
-            ),
-            Sprite(
-                f"{self.view.ghosts[2].sprite}/"
-                f"{DIRECTION_ANIM[self.view.ghosts[2].direction]}",
-                self.view.ghosts[2].x + self.view.ghosts[2].x_step,
-                self.view.ghosts[2].y + self.view.ghosts[2].y_step,
-                1,
-                1,
-                self.view.ghosts[2].animation_index // 25,
-            ),
-            Sprite(
-                f"{self.view.ghosts[3].sprite}/"
-                f"{DIRECTION_ANIM[self.view.ghosts[0].direction]}",
-                self.view.ghosts[3].x + self.view.ghosts[3].x_step,
-                self.view.ghosts[3].y + self.view.ghosts[3].y_step,
-                1,
-                1,
-                self.view.ghosts[3].animation_index // 25,
-            ),
+            self._sprite(self.view.pacman),
+            *(self._sprite(ghost) for ghost in self.view.ghosts),
         ]
 
     def update(self, events: List[Event]) -> List[NavigationEvent]:
